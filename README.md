@@ -1,4 +1,4 @@
-# QuizBattle ⚡
+# QuizBattle 0.2 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -63,10 +63,10 @@ Documentazione ufficiale: https://docs.github.com/en/pages/getting-started-with-
 
 - Presentatore: apri la home, scegli un quiz e modalità individuale/squadre, premi Ospita.
 - Mostra il PIN/QR sul televisore (browser, PC collegato via HDMI o mirroring). I giocatori aprono lo stesso indirizzo, inseriscono PIN e nickname, o scansionano il QR.
-- Seleziona Inizia. Risposte e timer si sincronizzano. Ogni giocatore seleziona e conferma; le risposte corrette vengono mostrate al termine del turno. Il presentatore può anticipare i risultati.
-- Punteggio per risposta esatta: 500 + fino a 500 in base alla velocità; risposte errate/parziali 0. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette.
+- Seleziona Inizia. Risposte e timer si sincronizzano. Per una risposta singola basta un tocco; per la scelta multipla occorre confermare. Il turno si chiude automaticamente quando tutti hanno risposto o il tempo scade. Il presentatore può anticipare i risultati.
+- Punteggio per risposta esatta: 500 + fino a 500 in base alla velocità; risposte errate/parziali 0. Ogni risposta esatta consecutiva oltre la prima aggiunge 50 punti, fino a 250; un errore o una mancata risposta azzera la serie. Nell'editor puoi raddoppiare il punteggio totale (bonus incluso) di una domanda. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette. Il grafico aggregato mostra i voti per opzione solo alla chiusura del turno.
 - La squadra ottiene la media dei punti dei membri, per non premiare squadre numericamente più grandi.
-- Musica originale facoltativa con pulsante Musica; effetti sonori disattivabili. Il podio appare dopo l'ultima domanda.
+- Musica originale facoltativa con pulsante Musica, differente in sala d'attesa, domande e risultati; effetti sonori disattivabili. Il podio animato con coriandoli appare dopo l'ultima domanda e mostra anche il resto della classifica. Il pulsante Schermo intero usa l'API del browser o la modalità TV a interfaccia ridotta.
 - Chiudi la stanza dal presentatore quando hai finito: elimina anche giocatori e risposte. Le stanze non chiuse non vengono eliminate in automatico. I dati meta e i nuovi ingressi scadono logicamente dopo 24 ore; rimuovi periodicamente stanze abbandonate dalla console Firebase.
 
 ## Importazione Excel
@@ -79,7 +79,7 @@ Supporta file .xlsx del modello Kahoot con intestazioni Question/Answer oppure D
 - Un giocatore può leggere la propria risposta, non quelle degli altri; il presentatore può leggere tutte le risposte. Solo il proprietario anonimo può modificare i metadati e chiudere la stanza.
 - Il quiz importato o creato viene conservato nel browser del presentatore, non nel database pubblico. La soluzione è inviata in chiaro nella fase risultati. Il quiz natalizio dimostrativo è pubblico nel codice sorgente, quindi non garantisce segretezza contro chi cerca le risposte nel bundle.
 - Il presentatore calcola punti e classifica client-side (non è una piattaforma per esami, tornei con premi o utenti ostili). Il proprietario è considerato fidato. Non c'è protezione forte da bot, uso di identità anonime multiple o tentativi di indovinare PIN. Evitare nickname contenenti dati personali. Non ci sono regole di anti-abuso/App Check o backend autoritativo.
-- L'utente deve tenere aperto il browser presentatore. La proprietà è associata all'identità anonima persistente e al quiz salvato nello stesso browser: perdita dei dati del browser impedisce di riprendere la partita.
+- Il presentatore gestisce i turni dal suo browser. In caso di perdita della connessione, Firebase si riconnette automaticamente; la home mostra anche la possibilità di riprendere la stanza attiva nello stesso browser. Il timer continua durante l'interruzione. La proprietà e il nickname sono associati all'identità anonima persistente (e per l'host al quiz salvato localmente): cambiare browser o cancellarne i dati impedisce il recupero della stessa identità. Le regole Firebase originali non cambiano.
 - Modalità PWA: manifest, icone, service worker e cache di navigazione. Necessaria rete per il multiplayer, non per l'allenamento dopo che gli asset sono stati caricati e messi in cache.
 - Non è un clone ufficiale Kahoot; non usa i suoi asset o la sua musica.
 
