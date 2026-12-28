@@ -1,0 +1,99 @@
+# QuizBattle ⚡
+
+Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
+
+## Avvio locale
+
+Node.js 22+:
+
+```bash
+npm ci
+npm test
+npm run dev
+npm run build
+```
+
+Senza configurazione Firebase puoi creare/modificare/importare quiz e allenarti in locale. I quiz personalizzati rimangono nel browser (localStorage); per conservarli non cancellare i dati del sito. La sfida natalizia include 30 domande, con tre formulazioni chiarite rispetto al foglio originario.
+
+## Configura Firebase (piano Spark, gratuito)
+
+1. Apri https://console.firebase.google.com/ e crea un progetto, per esempio quizbattle. Non attivare Google Analytics se non serve e non collegare un account di fatturazione.
+2. In Authentication, premi Inizia e abilita esclusivamente il provider **Anonimo** (autenticazione silenziosa).
+3. In Realtime Database crea il database (es. Europa) scegliendo **modalità bloccata**, non modalità test.
+4. Nella scheda Regole sostituisci tutto con `database.rules.json` e pubblica. Il database deve essere dedicato a QuizBattle: non sovrascrivere regole di un progetto esistente.
+5. Panoramica del progetto → impostazioni → Le tue app → registra una app web (</>). Non selezionare Firebase Hosting.
+6. Copia i campi del tuo firebaseConfig in `public/firebase-config.json`. Esempio:
+   ```json
+   {
+     "apiKey": "AIza...",
+     "authDomain": "progetto.firebaseapp.com",
+     "databaseURL": "https://progetto-default-rtdb.europe-west1.firebasedatabase.app",
+     "projectId": "progetto",
+     "appId": "1:123:web:abc"
+   }
+   ```
+   Usa l'URL esatto del database dalla console, non quello dell'esempio. La configurazione client Firebase è pubblica per design: **non** inserire password, token amministrativi o chiavi di account di servizio.
+7. In Authentication → Settings → Authorized domains aggiungi il dominio `rickciaahd.github.io` (e `localhost` se necessario per sviluppo).
+8. Verifica nella console che il piano rimanga Spark. Non attivare Cloud Functions, Blaze o altri servizi a pagamento.
+
+Il piano Spark di Realtime Database prevede quote (tra cui 100 connessioni simultanee): 13 giocatori + presentatore sono ben al di sotto del limite in condizioni normali. Connessioni e traffico di altre stanze consumano le stesse quote.
+
+## Pubblicazione su GitHub Pages
+
+1. Crea un repository pubblico vuoto chiamato `QuizBattle` su https://github.com/new, senza README iniziale.
+2. Copia i file di questa cartella, compreso `.github/workflows/pages.yml`, ma non `node_modules` o `dist`.
+3. Dal terminale nella cartella:
+
+```bash
+git init -b main
+git add .
+git commit -m "Prima versione di QuizBattle"
+git remote add origin https://github.com/RickCiaahd/Quizbattle.git
+git push -u origin main
+```
+
+4. GitHub → Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+5. Actions → Pubblica QuizBattle su GitHub Pages → Run workflow (main), se il primo push non ha pubblicato automaticamente.
+6. L'indirizzo atteso è `https://rickciaahd.github.io/Quizbattle/` (verifica l'URL effettivo in Settings → Pages).
+7. Per aggiornare, fai commit/push su main. Il workflow esegue test, build e deploy. È previsto un repository *pubblico* per usare Pages gratuitamente.
+
+Documentazione ufficiale: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site ; https://firebase.google.com/docs/web/setup ; https://firebase.google.com/docs/auth/web/anonymous-auth ; https://firebase.google.com/docs/database/security ; https://firebase.google.com/pricing
+
+## Come giocare
+
+- Presentatore: apri la home, scegli un quiz e modalità individuale/squadre, premi Ospita.
+- Mostra il PIN/QR sul televisore (browser, PC collegato via HDMI o mirroring). I giocatori aprono lo stesso indirizzo, inseriscono PIN e nickname, o scansionano il QR.
+- Seleziona Inizia. Risposte e timer si sincronizzano. Ogni giocatore seleziona e conferma; le risposte corrette vengono mostrate al termine del turno. Il presentatore può anticipare i risultati.
+- Punteggio per risposta esatta: 500 + fino a 500 in base alla velocità; risposte errate/parziali 0. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette.
+- La squadra ottiene la media dei punti dei membri, per non premiare squadre numericamente più grandi.
+- Musica originale facoltativa con pulsante Musica; effetti sonori disattivabili. Il podio appare dopo l'ultima domanda.
+- Chiudi la stanza dal presentatore quando hai finito: elimina anche giocatori e risposte. Le stanze non chiuse non vengono eliminate in automatico. I dati meta e i nuovi ingressi scadono logicamente dopo 24 ore; rimuovi periodicamente stanze abbandonate dalla console Firebase.
+
+## Importazione Excel
+
+Supporta file .xlsx del modello Kahoot con intestazioni Question/Answer oppure Domanda/Risposta, massimo 100 domande, da 2 a 4 opzioni. Risposte corrette numerate da 1 a 4, separate da virgole, spazi o punto e virgola. Tempi disponibili 5, 10, 20, 30, 60, 90, 120, 240 secondi. Il limite file è 5 MB. Non importa immagini/audio dal foglio; le domande sono modificabili nell'editor prima di salvarle nel browser.
+
+## Sicurezza e limiti MVP
+
+- Le regole negano accesso globale, permettono accesso ai metadati con PIN e utente anonimo, registrazioni solo prima dell'inizio e una risposta immutabile per giocatore/turno, validata dal tempo server.
+- Un giocatore può leggere la propria risposta, non quelle degli altri; il presentatore può leggere tutte le risposte. Solo il proprietario anonimo può modificare i metadati e chiudere la stanza.
+- Il quiz importato o creato viene conservato nel browser del presentatore, non nel database pubblico. La soluzione è inviata in chiaro nella fase risultati. Il quiz natalizio dimostrativo è pubblico nel codice sorgente, quindi non garantisce segretezza contro chi cerca le risposte nel bundle.
+- Il presentatore calcola punti e classifica client-side (non è una piattaforma per esami, tornei con premi o utenti ostili). Il proprietario è considerato fidato. Non c'è protezione forte da bot, uso di identità anonime multiple o tentativi di indovinare PIN. Evitare nickname contenenti dati personali. Non ci sono regole di anti-abuso/App Check o backend autoritativo.
+- L'utente deve tenere aperto il browser presentatore. La proprietà è associata all'identità anonima persistente e al quiz salvato nello stesso browser: perdita dei dati del browser impedisce di riprendere la partita.
+- Modalità PWA: manifest, icone, service worker e cache di navigazione. Necessaria rete per il multiplayer, non per l'allenamento dopo che gli asset sono stati caricati e messi in cache.
+- Non è un clone ufficiale Kahoot; non usa i suoi asset o la sua musica.
+
+## Emulazione locale (facoltativa)
+
+Java compatibile con Firebase CLI, quindi da un altro terminale:
+```bash
+npx firebase-tools emulators:start --only auth,database --project demo-quizbattle
+VITE_EMULATOR=true npm run dev
+```
+Usa profili browser diversi per host e giocatori. Gli emulatori sono attivati solo nell'ambiente Vite di sviluppo con il flag.
+
+Test automatico delle regole con 13 giocatori (Python 3, senza dipendenze Python):
+```bash
+npx --yes --package firebase-tools@13.35.1 firebase emulators:exec --only auth,database --project demo-quizbattle "python scripts/test_emulator.py"
+```
+Il test usa esclusivamente localhost e un progetto demo, non il progetto reale.
