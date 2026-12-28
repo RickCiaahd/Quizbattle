@@ -1,1 +1,9 @@
-{"apiKey":"","authDomain":"","databaseURL":"","projectId":"","appId":""}
+{
+  "apiKey": "AIzaSyCy9SAc8tbKNWOw1U7BbwYapTgwn8O_pyc",
+  "authDomain": "quizbattle-rick.firebaseapp.com",
+  "databaseURL": "https://quizbattle-rick-default-rtdb.europe-west1.firebasedatabase.app",
+  "projectId": "quizbattle-rick",
+  "storageBucket": "quizbattle-rick.firebasestorage.app",
+  "messagingSenderId": "998855083972",
+  "appId": "1:998855083972:web:90ca4774bfc67e4d020691"
+}
