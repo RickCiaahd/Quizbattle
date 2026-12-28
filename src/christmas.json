@@ -1,0 +1,426 @@
+{
+  "id": "natale",
+  "title": "La grande sfida di Natale",
+  "questions": [
+    {
+      "id": "1",
+      "text": "Quale renna ha il naso rosso?",
+      "options": [
+        "Cometa",
+        "Fulmine",
+        "Rudolph",
+        "Ballerina"
+      ],
+      "correct": [
+        2
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "2",
+      "text": "In Mamma, ho perso l'aereo, come si chiama il bambino?",
+      "options": [
+        "Kevin",
+        "Harry",
+        "Peter",
+        "Charlie"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "3",
+      "text": "Quale dolce natalizio è originario di Verona?",
+      "options": [
+        "Struffoli",
+        "Panforte",
+        "Panettone",
+        "Pandoro"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "4",
+      "text": "Chi canta Last Christmas?",
+      "options": [
+        "Wham!",
+        "Queen",
+        "Bee Gees",
+        "ABBA"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "5",
+      "text": "In quale paese si trova Rovaniemi, città di Babbo Natale?",
+      "options": [
+        "Norvegia",
+        "Svezia",
+        "Islanda",
+        "Finlandia"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "6",
+      "text": "Di che colore è il Grinch?",
+      "options": [
+        "Verde",
+        "Viola",
+        "Blu",
+        "Rosso"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "7",
+      "text": "Nella smorfia napoletana, quale numero rappresenta Natale?",
+      "options": [
+        "25",
+        "12",
+        "90",
+        "24"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "8",
+      "text": "Chi canta All I Want for Christmas Is You?",
+      "options": [
+        "Madonna",
+        "Mariah Carey",
+        "Cher",
+        "Céline Dion"
+      ],
+      "correct": [
+        1
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "9",
+      "text": "Quante domeniche comprende l'Avvento nella tradizione romana?",
+      "options": [
+        "6",
+        "3",
+        "5",
+        "4"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "10",
+      "text": "In quale città nacque Gesù secondo i Vangeli di Matteo e Luca?",
+      "options": [
+        "Gerusalemme",
+        "Betlemme",
+        "Nazareth",
+        "Roma"
+      ],
+      "correct": [
+        1
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "11",
+      "text": "Quale ingrediente riveste tradizionalmente gli struffoli?",
+      "options": [
+        "Miele",
+        "Marmellata",
+        "Panna",
+        "Cioccolato"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "12",
+      "text": "In Frozen, come si chiama il pupazzo di neve?",
+      "options": [
+        "Kristoff",
+        "Sven",
+        "Hans",
+        "Olaf"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "13",
+      "text": "Quale paese è noto per la tradizione natalizia del pollo KFC?",
+      "options": [
+        "Messico",
+        "Grecia",
+        "Canada",
+        "Giappone"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "14",
+      "text": "Chi compose la musica di Tu scendi dalle stelle?",
+      "options": [
+        "Giuseppe Verdi",
+        "Antonio Vivaldi",
+        "Lucio Dalla",
+        "Alfonso Maria de Liguori"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "15",
+      "text": "Quale personaggio odia il Natale nel racconto di Dickens?",
+      "options": [
+        "Oliver Twist",
+        "Sherlock Holmes",
+        "Peter Pan",
+        "Ebenezer Scrooge"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "16",
+      "text": "Quale città è tradizionalmente associata al panettone?",
+      "options": [
+        "Milano",
+        "Torino",
+        "Bologna",
+        "Firenze"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "17",
+      "text": "In quale film Arnold Schwarzenegger cerca un giocattolo introvabile?",
+      "options": [
+        "Una promessa è una promessa",
+        "Elf",
+        "Mamma, ho perso l'aereo",
+        "Il Grinch"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "18",
+      "text": "In quale lingua fu composta Stille Nacht, da cui deriva Astro del ciel?",
+      "options": [
+        "Inglese",
+        "Italiano",
+        "Tedesco",
+        "Latino"
+      ],
+      "correct": [
+        2
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "19",
+      "text": "Quale paese dona ogni anno un albero di Natale a Trafalgar Square?",
+      "options": [
+        "Danimarca",
+        "Germania",
+        "Norvegia",
+        "Finlandia"
+      ],
+      "correct": [
+        2
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "20",
+      "text": "Quale animale da soma del presepe non è citato nei racconti evangelici della nascita?",
+      "options": [
+        "Asino",
+        "Nessuno",
+        "Pecora",
+        "Tutti gli animali sono citati"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "21",
+      "text": "Quale frutto secco è tipico della frutta secca natalizia detta 'ciociole'?",
+      "options": [
+        "Kiwi",
+        "Mango",
+        "Banane",
+        "Noci"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "22",
+      "text": "Come si chiama il protagonista di Nightmare Before Christmas?",
+      "options": [
+        "Jack Skeletron",
+        "Victor Van Dort",
+        "Edward",
+        "Beetlejuice"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "23",
+      "text": "In quale anno uscì Last Christmas?",
+      "options": [
+        "1979",
+        "1991",
+        "2000",
+        "1984"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "24",
+      "text": "Quale paese celebra la tradizione dei 13 Jólasveinar?",
+      "options": [
+        "Spagna",
+        "Austria",
+        "Irlanda",
+        "Islanda"
+      ],
+      "correct": [
+        3
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "25",
+      "text": "Quanti regali si ricevono in totale nella canzone The Twelve Days of Christmas?",
+      "options": [
+        "12",
+        "144",
+        "364",
+        "78"
+      ],
+      "correct": [
+        2
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "26",
+      "text": "Quale balletto di Čajkovskij è ambientato durante il Natale?",
+      "options": [
+        "Il lago dei cigni",
+        "Giselle",
+        "Lo schiaccianoci",
+        "La bella addormentata"
+      ],
+      "correct": [
+        2
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "27",
+      "text": "Quale santo è legato alla tradizione di Babbo Natale?",
+      "options": [
+        "San Nicola",
+        "San Francesco",
+        "San Gennaro",
+        "San Pietro"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "28",
+      "text": "In quale anno uscì il primo film Mamma, ho perso l'aereo?",
+      "options": [
+        "1990",
+        "2001",
+        "1985",
+        "1995"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 30
+    },
+    {
+      "id": "29",
+      "text": "Quale pianta natalizia ha brattee rosse, spesso scambiate per petali?",
+      "options": [
+        "Stella di Natale",
+        "Agrifoglio",
+        "Vischio",
+        "Edera"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 20
+    },
+    {
+      "id": "30",
+      "text": "Contando da 1 a 25 dicembre, quante volte compare la cifra 2?",
+      "options": [
+        "9",
+        "7",
+        "8",
+        "10"
+      ],
+      "correct": [
+        0
+      ],
+      "seconds": 30
+    }
+  ]
+}

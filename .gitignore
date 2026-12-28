@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env*
+firebase-debug.log
+database-debug.log
+.firebase/
+firebase-export-*/
+.DS_Store
