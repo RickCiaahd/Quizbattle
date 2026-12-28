@@ -1,4 +1,4 @@
-# QuizBattle 0.2 ⚡
+# QuizBattle 0.2.1 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -64,7 +64,7 @@ Documentazione ufficiale: https://docs.github.com/en/pages/getting-started-with-
 - Presentatore: apri la home, scegli un quiz e modalità individuale/squadre, premi Ospita.
 - Mostra il PIN/QR sul televisore (browser, PC collegato via HDMI o mirroring). I giocatori aprono lo stesso indirizzo, inseriscono PIN e nickname, o scansionano il QR.
 - Seleziona Inizia. Risposte e timer si sincronizzano. Per una risposta singola basta un tocco; per la scelta multipla occorre confermare. Il turno si chiude automaticamente quando tutti hanno risposto o il tempo scade. Il presentatore può anticipare i risultati.
-- Punteggio per risposta esatta: 500 + fino a 500 in base alla velocità; risposte errate/parziali 0. Ogni risposta esatta consecutiva oltre la prima aggiunge 50 punti, fino a 250; un errore o una mancata risposta azzera la serie. Nell'editor puoi raddoppiare il punteggio totale (bonus incluso) di una domanda. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette. Il grafico aggregato mostra i voti per opzione solo alla chiusura del turno.
+- Punteggio classico predefinito: 500–1.000 per risposta esatta in base alla velocità, senza penalità né bonus serie. Nella lobby il presentatore può modificare il massimo (500/1.000/2.000), disattivare il bonus velocità per assegnare il massimo a ogni risposta esatta, attivare il bonus serie (+50 per risposta esatta consecutiva oltre la prima, fino a 250; errore o mancata risposta azzerano la serie), scegliere una penalità fissa per errore (0/100/250/500, totale anche negativo, nessuna penalità per risposte non date) e abilitare/disabilitare le domande ×2 impostate nell'editor (raddoppiano punteggio e bonus serie, non la penalità). Le impostazioni valgono per la partita e sono visibili anche ai giocatori nella lobby; le partite già create con la 0.2 mantengono le regole originali. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette. Il grafico aggregato mostra i voti per opzione solo alla chiusura del turno.
 - La squadra ottiene la media dei punti dei membri, per non premiare squadre numericamente più grandi.
 - Musica originale facoltativa con pulsante Musica, differente in sala d'attesa, domande e risultati; effetti sonori disattivabili. Il podio animato con coriandoli appare dopo l'ultima domanda e mostra anche il resto della classifica. Il pulsante Schermo intero usa l'API del browser o la modalità TV a interfaccia ridotta.
 - Chiudi la stanza dal presentatore quando hai finito: elimina anche giocatori e risposte. Le stanze non chiuse non vengono eliminate in automatico. I dati meta e i nuovi ingressi scadono logicamente dopo 24 ore; rimuovi periodicamente stanze abbandonate dalla console Firebase.
