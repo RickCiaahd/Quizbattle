@@ -1,4 +1,4 @@
-# QuizBattle 0.2.2 ⚡
+# QuizBattle 0.3.0 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -59,27 +59,37 @@ git push -u origin main
 
 Documentazione ufficiale: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site ; https://firebase.google.com/docs/web/setup ; https://firebase.google.com/docs/auth/web/anonymous-auth ; https://firebase.google.com/docs/database/security ; https://firebase.google.com/pricing
 
+## Aggiornamento dalla 0.2 alla 0.3
+
+1. Apri Firebase Console → Realtime Database → Regole del progetto QuizBattle.
+2. Sostituisci le regole del **database dedicato a QuizBattle** con il contenuto aggiornato di [database.rules.json](database.rules.json), quindi premi Pubblica. Le vecchie domande a scelta restano compatibili. Il nuovo controllo di capacità impedisce di avviare quiz con risposte libere finché le regole non sono aggiornate. Le espulsioni dalla lobby richiedono le stesse regole.
+3. Ricarica QuizBattle e chiedi ai partecipanti di aggiornare la pagina prima di giocare con i nuovi formati. Non serve Cloud Storage, Functions, fatturazione o un altro servizio.
+
 ## Come giocare
 
-- Presentatore: apri la home, scegli un quiz e modalità individuale/squadre, premi Ospita.
+- Presentatore: apri la home, cerca per titolo/categoria, scegli un quiz e modalità individuale/squadre. Puoi attivare **Mescola domande** e **Mescola risposte** prima di premere Ospita: l'ordine resta stabile per tutta la partita, le opzioni e le immagini viaggiano insieme alle risposte corrette. Vero/falso conserva l'ordine convenzionale. Il quiz originale non cambia.
+- Editor: quattro tipologie (scelta con una o più soluzioni, vero/falso, testo con fino a 8 varianti, numero con tolleranza facoltativa). Il testo viene confrontato senza differenze di maiuscole, accenti e spazi extra; i numeri accettano virgola o punto decimale. Le risposte scritte si inviano con il pulsante dedicato; le scelte singole restano a tocco unico.
+- Puoi allegare immagini JPG, PNG e WebP a domande e opzioni. Sono compresse in JPEG nel browser, fino a 80.000 caratteri base64 per immagine e 800.000 per quiz. I quiz restano nella memoria locale e solo le immagini del turno corrente vengono inviate al database. La quota del browser può esaurirsi se salvi molte immagini: esporta i quiz in JSON per conservarne una copia.
+- Dalla libreria puoi duplicare un quiz ed esportarlo in JSON (con immagini, categoria, risposte e impostazioni delle domande); Importa Excel / JSON apre anche i file nativi QuizBattle. Le esportazioni native non sono fogli Kahoot.
+- Il presentatore può rimuovere un giocatore dalla lobby prima dell'inizio. Il PIN non permette al medesimo account anonimo espulso di rientrare; non è una protezione contro la creazione di nuove identità.
 - Mostra il PIN/QR sul televisore (browser, PC collegato via HDMI o mirroring). I giocatori aprono lo stesso indirizzo, inseriscono PIN e nickname, o scansionano il QR.
 - Seleziona Inizia. Risposte e timer si sincronizzano. Per una risposta singola basta un tocco; per la scelta multipla occorre confermare. Il turno si chiude automaticamente quando tutti hanno risposto o il tempo scade. Il presentatore può anticipare i risultati.
-- Punteggio classico predefinito: 500–1.000 per risposta esatta in base alla velocità, senza penalità né bonus serie. Nella lobby il presentatore può modificare il massimo (500/1.000/2.000), disattivare il bonus velocità per assegnare il massimo a ogni risposta esatta, attivare il bonus serie (+50 per risposta esatta consecutiva oltre la prima, fino a 250; errore o mancata risposta azzerano la serie), scegliere una penalità fissa per errore (0/100/250/500, totale anche negativo, nessuna penalità per risposte non date) e abilitare/disabilitare le domande ×2 impostate nell'editor (raddoppiano punteggio e bonus serie, non la penalità). Le impostazioni valgono per la partita e sono visibili anche ai giocatori nella lobby; le partite già create con la 0.2 mantengono le regole originali. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette. Il grafico aggregato mostra i voti per opzione solo alla chiusura del turno.
+- Punteggio classico predefinito: 500–1.000 per risposta esatta in base alla velocità, senza penalità né bonus serie. Nella lobby il presentatore può modificare il massimo (500/1.000/2.000), disattivare il bonus velocità per assegnare il massimo a ogni risposta esatta, attivare il bonus serie (+50 per risposta esatta consecutiva oltre la prima, fino a 250; errore o mancata risposta azzerano la serie), scegliere una penalità fissa per errore (0/100/250/500, totale anche negativo, nessuna penalità per risposte non date) e abilitare/disabilitare le domande ×2 impostate nell'editor (raddoppiano punteggio e bonus serie, non la penalità). Le impostazioni valgono per la partita e sono visibili anche ai giocatori nella lobby; le partite già create con la 0.2 mantengono le regole originali. Per scelta multipla devono essere esatte tutte e solo le opzioni corrette. Il grafico aggregato mostra i voti per opzione o il numero di risposte libere corrette/errate solo alla chiusura del turno; il contenuto delle risposte dei singoli non è pubblicato.
 - La squadra ottiene la media dei punti dei membri, per non premiare squadre numericamente più grandi.
 - Musica originale facoltativa con pulsante Musica, differente in sala d'attesa, domande e risultati; effetti sonori disattivabili. Il podio animato con coriandoli appare dopo l'ultima domanda e mostra anche il resto della classifica. Il pulsante Schermo intero usa l'API del browser o la modalità TV a interfaccia ridotta.
 - La home mostra **Le tue partite**, ricavata anche dai PIN ospitati nelle versioni precedenti conservati nel browser. Puoi riprendere le partite attive, visualizzare il podio delle concluse e cancellare manualmente una stanza (con conferma), inclusi giocatori, risposte e risultati; il quiz originale rimane nella libreria. Le stanze scadono 24 ore dopo la creazione. Quando la home è online, QuizBattle controlla i PIN locali all'apertura, periodicamente e al ritorno in primo piano: se Firebase nega l'accesso ai metadati scaduti, tenta la cancellazione con l'identità proprietaria. Non elimina automaticamente stanze leggibili, non interroga il database globale e non cancella i riferimenti in caso di errori temporanei. Non è un servizio di pulizia sempre attivo: se il browser non viene più utilizzato, se viene cancellata la sua memoria o se cambia l'identità anonima, occorre rimuovere le stanze orfane dalla console Firebase. Le regole esistenti autorizzano solo il proprietario a cancellare una stanza.
 
 ## Importazione Excel
 
-Supporta file .xlsx del modello Kahoot con intestazioni Question/Answer oppure Domanda/Risposta, massimo 100 domande, da 2 a 4 opzioni. Risposte corrette numerate da 1 a 4, separate da virgole, spazi o punto e virgola. Tempi disponibili 5, 10, 20, 30, 60, 90, 120, 240 secondi. Il limite file è 5 MB. Non importa immagini/audio dal foglio; le domande sono modificabili nell'editor prima di salvarle nel browser.
+Supporta file .xlsx del modello Kahoot con intestazioni Question/Answer oppure Domanda/Risposta, massimo 100 domande, da 2 a 4 opzioni. Risposte corrette numerate da 1 a 4, separate da virgole, spazi o punto e virgola. Tempi disponibili 5, 10, 20, 30, 60, 90, 120, 240 secondi. Il limite file è 5 MB. Non importa immagini/audio dal foglio; le domande sono modificabili nell'editor prima di salvarle nel browser. Il formato JSON nativo conserva invece i nuovi tipi e le immagini.
 
 ## Sicurezza e limiti MVP
 
 - Le regole negano accesso globale, permettono accesso ai metadati con PIN e utente anonimo, registrazioni solo prima dell'inizio e una risposta immutabile per giocatore/turno, validata dal tempo server.
 - Un giocatore può leggere la propria risposta, non quelle degli altri; il presentatore può leggere tutte le risposte. Solo il proprietario anonimo può modificare i metadati e chiudere la stanza.
-- Il quiz importato o creato viene conservato nel browser del presentatore, non nel database pubblico. La soluzione è inviata in chiaro nella fase risultati. Il quiz natalizio dimostrativo è pubblico nel codice sorgente, quindi non garantisce segretezza contro chi cerca le risposte nel bundle.
+- Il quiz importato o creato viene conservato nel browser del presentatore, non nel database pubblico. Le soluzioni, incluse le varianti testuali e i numeri con tolleranza, sono inviate soltanto nella fase risultati. Il quiz natalizio dimostrativo è pubblico nel codice sorgente, quindi non garantisce segretezza contro chi cerca le risposte nel bundle.
 - Il presentatore calcola punti e classifica client-side (non è una piattaforma per esami, tornei con premi o utenti ostili). Il proprietario è considerato fidato. Non c'è protezione forte da bot, uso di identità anonime multiple o tentativi di indovinare PIN. Evitare nickname contenenti dati personali. Non ci sono regole di anti-abuso/App Check o backend autoritativo.
-- Il presentatore gestisce i turni dal suo browser. In caso di perdita della connessione, Firebase si riconnette automaticamente; la home mostra anche la possibilità di riprendere la stanza attiva nello stesso browser. Il timer continua durante l'interruzione. La proprietà e il nickname sono associati all'identità anonima persistente (e per l'host al quiz salvato localmente): cambiare browser o cancellarne i dati impedisce il recupero della stessa identità. Le regole Firebase originali non cambiano.
+- Il presentatore gestisce i turni dal suo browser. In caso di perdita della connessione, Firebase si riconnette automaticamente; la home mostra anche la possibilità di riprendere la stanza attiva nello stesso browser. Il timer continua durante l'interruzione. La proprietà e il nickname sono associati all'identità anonima persistente (e per l'host al quiz salvato localmente): cambiare browser o cancellarne i dati impedisce il recupero della stessa identità. Per la versione 0.3 sono necessarie le regole aggiornate, retrocompatibili con le domande a scelta.
 - Modalità PWA: manifest, icone, service worker e cache di navigazione. Necessaria rete per il multiplayer, non per l'allenamento dopo che gli asset sono stati caricati e messi in cache.
 - Non è un clone ufficiale Kahoot; non usa i suoi asset o la sua musica.
 
@@ -92,7 +102,7 @@ VITE_EMULATOR=true npm run dev
 ```
 Usa profili browser diversi per host e giocatori. Gli emulatori sono attivati solo nell'ambiente Vite di sviluppo con il flag.
 
-Test automatico delle regole con 13 giocatori (Python 3, senza dipendenze Python):
+Test automatico delle regole con 13 giocatori (inclusi testo, numero, espulsione e protezione delle soluzioni) (Python 3, senza dipendenze Python):
 ```bash
 npx --yes --package firebase-tools@13.35.1 firebase emulators:exec --only auth,database --project demo-quizbattle "python scripts/test_emulator.py"
 ```

@@ -21,14 +21,22 @@ def ok(res):
 def denied(res):
     assert res[0] in (401,403),res
 host=signup()
+assert ok(db(host,'GET','capabilities/typedAnswers')) is None
 with concurrent.futures.ThreadPoolExecutor(max_workers=13) as pool:
     players=list(pool.map(lambda _:signup(), range(13)))
 pin=str(random.randint(100000,999999)); base='rooms/'+pin
 now=lambda:int(time.time()*1000)
-ok(db(host,'PUT',base+'/meta',{'owner':host[0],'title':'Test','mode':'solo','phase':'lobby','index':-1,'total':1,'createdAt':now()}))
+ok(db(host,'PUT',base+'/meta',{'owner':host[0],'title':'Test','mode':'solo','phase':'lobby','index':-1,'total':3,'createdAt':now()}))
 try:
     with concurrent.futures.ThreadPoolExecutor(max_workers=13) as pool:
         list(pool.map(lambda x:ok(db(x[1],'PUT',base+'/players/'+x[1][0],{'name':f'Giocatore {x[0]}','team':''})), enumerate(players)))
+    assert len(ok(db(host,'GET',base+'/players')))==13
+    expelled=signup()
+    ok(db(expelled,'PUT',base+'/players/'+expelled[0],{'name':'Espulso','team':''}))
+    denied(db(players[0],'PATCH',base,{'players/'+expelled[0]:None,'kicked/'+expelled[0]:True}))
+    ok(db(host,'PATCH',base,{'players/'+expelled[0]:None,'kicked/'+expelled[0]:True}))
+    assert ok(db(expelled,'GET',base+'/kicked/'+expelled[0])) is True
+    denied(db(expelled,'PUT',base+'/players/'+expelled[0],{'name':'Rientro','team':''}))
     assert len(ok(db(host,'GET',base+'/players')))==13
     denied(db(players[0],'PATCH',base+'/meta',{'phase':'finished'}))
     denied(db(players[0],'GET','rooms'))
@@ -44,6 +52,22 @@ try:
     ok(db(host,'PATCH',base+'/meta',{'phase':'grading'}))
     ok(db(host,'PATCH',base+'/meta',{'phase':'reveal','correct':[0]}))
     assert ok(db(players[0],'GET',base+'/meta/correct'))==[0]
-    print('PASS: host + 13 giocatori, 13 risposte simultanee, accessi illeciti negati, reveal e pulizia stanza.')
+    start=now()
+    ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':1,'question':{'id':'2','text':'Città?','kind':'text','seconds':20,'image':'data:image/jpeg;base64,AAAA'},'startedAt':start,'deadline':start+20000,'correct':None}))
+    denied(db(host,'PATCH',base+'/meta',{'solution':'Roma'}))
+    denied(db(host,'PATCH',base+'/meta/question',{'accepted':['Roma']}))
+    denied(db(players[0],'PUT',base+'/submissions/1/'+players[0][0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    denied(db(players[0],'PUT',base+'/submissions/1/'+players[0][0],{'text':'x'*121,'at':{'.sv':'timestamp'}}))
+    ok(db(players[0],'PUT',base+'/submissions/1/'+players[0][0],{'text':'Roma','at':{'.sv':'timestamp'}}))
+    denied(db(players[1],'GET',base+'/submissions/1/'+players[0][0]))
+    denied(db(players[0],'PUT',base+'/submissions/1/'+players[0][0],{'text':'Milano','at':{'.sv':'timestamp'}}))
+    ok(db(host,'PATCH',base+'/meta',{'phase':'reveal','solution':'Roma'}))
+    assert ok(db(players[1],'GET',base+'/meta/solution'))=='Roma'
+    start=now()
+    ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':2,'question':{'id':'3','text':'Numero?','kind':'number','seconds':20},'startedAt':start,'deadline':start+20000,'solution':None}))
+    denied(db(players[0],'PUT',base+'/submissions/2/'+players[0][0],{'text':'12kg','at':{'.sv':'timestamp'}}))
+    ok(db(players[0],'PUT',base+'/submissions/2/'+players[0][0],{'text':'-12,5','at':{'.sv':'timestamp'}}))
+    ok(db(host,'PATCH',base+'/meta',{'phase':'reveal','solution':'-12,5'}))
+    print('PASS: 13 giocatori, risposte simultanee, testi e numeri, soluzione protetta, espulsione, accessi illeciti negati e pulizia stanza.')
 finally:
     ok(db(host,'DELETE',base))
