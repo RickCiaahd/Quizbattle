@@ -1,4 +1,4 @@
-const CACHE='quizbattle-v9.0';
+const CACHE='quizbattle-v9.1';
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
  const c=await caches.open(CACHE);
  await c.addAll(['./','./manifest.webmanifest','./icon-192.png','./icon-512.png']);

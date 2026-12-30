@@ -1,4 +1,4 @@
-# QuizBattle 0.9.0 ⚡
+# QuizBattle 0.9.1 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -171,3 +171,11 @@ Prima di usare le funzioni nuove pubblica **l'intero** `database.rules.json` nel
 Accedi con un account verificato. In Firebase Authentication → Utenti copia il suo UID. In Realtime Database → Dati crea il nodo `admins` e, al suo interno, una chiave con l'UID esatto e valore booleano `true` (non testo). Non aggiungere utenti non fidati. Solo il proprietario del progetto può concedere questo ruolo dalla console; le regole vietano la modifica del ruolo da parte dei client. Ricarica QuizBattle e apri il pannello nel profilo/account. Il pannello permette di consultare le ultime 50 segnalazioni e pubblicazioni e le ultime 50 stanze registrate dalla 0.9, moderare con conferma e rimuovere stanze. Non è un sistema di telemetria globale e non include le stanze create prima della 0.9.
 
 Nessun servizio a pagamento, Cloud Functions o Firebase Storage è richiesto.
+
+## 0.9.1 — Presentazione e premi
+
+Nessuna modifica alle regole Firebase, ai provider di accesso o al piano Spark. La presentazione permette di scegliere un tema locale e disattivare i premi individuali prima della partita o nella sala d’attesa. I giocatori possono scegliere indipendentemente il tema del proprio dispositivo nelle impostazioni. Il tema del presentatore e i riconoscimenti non vengono sincronizzati con i telefoni.
+
+La cerimonia sullo schermo del presentatore usa i report già disponibili dalla 0.8, senza nuovi nodi o permessi. I premi hanno pari merito quando i valori coincidono; quelli senza una prestazione valida non vengono assegnati. I tempi escludono le pause; il cecchino richiede almeno metà delle risposte, la rimonta considera il recupero fra i turni con punteggi ricostruibili, il premio dell’ultimo secondo richiede una risposta corretta entro l’ultimo secondo del timer, e il fortunato riguarda solo il vero/falso. Se mancano report, il podio rimane disponibile. I riconoscimenti non cambiano i punti.
+
+Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nella stessa scheda, anche dopo un aggiornamento della pagina; non può ricostruire risultati saltati durante una disconnessione o in un altro browser. L’editor aggiunge elenco ricercabile, indicatori di validazione, anteprima telefono/TV e conferma di eliminazione. Le animazioni rispettano le preferenze di movimento ridotto; il timer aggiorna l’interfaccia soltanto durante la fase di risposta.
