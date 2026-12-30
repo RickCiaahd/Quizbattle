@@ -1,4 +1,4 @@
-# QuizBattle 0.6.0 ⚡
+# QuizBattle 0.6.1 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -136,3 +136,6 @@ Il test usa esclusivamente localhost e un progetto demo, non il progetto reale.
 6. Gli account verificati sincronizzano quiz, preferiti e impostazioni con un limite applicativo di 100 quiz e 2 milioni di caratteri JSON per account. Le regole limitano la stringa a 2 milioni e impediscono letture/scritture estranee; il limite di 100 quiz è lato client. In caso di conflitto tra dispositivi la versione locale rimane intatta fino alla scelta manuale nella pagina Account. Le modifiche in attesa sono conservate nella cache locale dell'account e l'uscita è bloccata finché non sincronizzate; esporta un backup in caso di problemi.
 7. Le pubblicazioni pubbliche e tramite link richiedono ora email verificata e nickname; le copie già condivise restano consultabili e il proprietario originale può revocarle. Il nickname dell'autore compare nelle nuove pubblicazioni. Gli ospiti possono importare copie temporanee.
 8. Le partite degli ospiti conservano la copia integrale del quiz solo nella sessione della scheda e una scheda storica con PIN e titolo nel browser, per la pulizia delle stanze. Non è possibile riprendere la conduzione se la copia temporanea è scomparsa. Le impostazioni e quote Firebase si applicano a tutto il progetto; nessuna attivazione di servizi a pagamento.
+
+### 0.6.1
+Tutti i quiz, incluso il quiz natalizio iniziale, possono essere eliminati previa conferma. Il menu azioni usa una finestra modale scorrevole sopra la navigazione fissa. Non cambia lo schema Firebase; non occorre ripubblicare le regole.
