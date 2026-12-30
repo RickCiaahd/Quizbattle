@@ -1,3 +1,4 @@
+import type {FlowSettings,PauseWindow} from './flow';
 import {normalizeMedia,type QuestionMedia} from './questionMedia';
 import type {TeamSettings} from './teams';
 export type QuestionKind='choice'|'truefalse'|'text'|'number';
@@ -35,7 +36,7 @@ export function resolveShuffle(settings?:Partial<ShuffleSettings>,seed=0):Shuffl
  return {questions:settings?.questions===true,answers:settings?.answers===true,seed:Number.isInteger(settings?.seed)&&settings!.seed!>=0&&settings!.seed!<=0xffffffff?settings!.seed!:seed};
 }
 export function createShuffleSettings():ShuffleSettings{return resolveShuffle(undefined,crypto.getRandomValues(new Uint32Array(1))[0]);}
-export type Room={teamSettings?:TeamSettings;joinClosed?:boolean;shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'media'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
+export type Room={flow?:FlowSettings;pausedAt?:number;pauses?:Record<string,PauseWindow>;revealAt?:number;teamSettings?:TeamSettings;joinClosed?:boolean;shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'media'|'question'|'paused'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
 export const TIMES=[5,10,20,30,60,90,120,240];
 export const TEAMS=['Aurora','Cometa','Orsa','Nebula'];
 export function isCorrect(q:Question,s:Submission|undefined){

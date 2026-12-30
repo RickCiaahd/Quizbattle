@@ -212,3 +212,34 @@ try:
 finally:
     for paths in (link,public):
         db(host,'PATCH','',{path:None for path in paths})
+
+# 0.8 pause, server-side submission lock and private atomic report.
+pin=str(random.randint(100000,999999));base='rooms/'+pin
+assert ok(db(host,'GET','capabilities/flow08')) is None
+ok(db(host,'PUT',base+'/meta',{'owner':host[0],'title':'Pausa','mode':'solo','phase':'lobby','index':-1,'total':1,'createdAt':now(),'flow':{'autoAdvance':True,'leaderboard':False}}))
+try:
+    p1,p2=players[:2]
+    for player in [p1,p2]:ok(db(player,'PUT',base+'/players/'+player[0],{'name':'Test','team':''}))
+    start=now()-1000;end=start+20000
+    ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':0,'question':{'id':'q','text':'Question?','options':['A','B'],'seconds':20},'startedAt':start,'deadline':end}))
+    ok(db(p1,'PUT',base+'/submissions/0/'+p1[0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    paused=now()
+    denied(db(p2,'PATCH',base+'/meta',{'phase':'paused','pausedAt':paused}))
+    ok(db(host,'PATCH',base+'/meta',{'phase':'paused','pausedAt':paused}))
+    denied(db(p2,'PUT',base+'/submissions/0/'+p2[0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    denied(db(host,'PATCH',base+'/meta',{'correct':[0]}))
+    resumed=now()
+    ok(db(host,'PATCH',base+'/meta',{'phase':'question','pausedAt':None,'deadline':end+resumed-paused,'pauses':{'0':{'from':paused,'to':resumed}}}))
+    denied(db(p1,'PUT',base+'/submissions/0/'+p1[0],{'choices':[1],'at':{'.sv':'timestamp'}}))
+    ok(db(p2,'PUT',base+'/submissions/0/'+p2[0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    denied(db(host,'PUT',base+'/roundReports/0','invalid-before-grading'))
+    ok(db(host,'PATCH',base+'/meta',{'phase':'grading'}))
+    report=json.dumps({'index':0,'text':'Question?','players':{p1[0]:{'correct':True,'ms':1000}}})
+    denied(db(p1,'PUT',base+'/roundReports/0',report))
+    ok(db(host,'PATCH',base,{'meta/phase':'reveal','meta/correct':[0],'meta/revealAt':now(),'roundReports/0':report}))
+    assert ok(db(host,'GET',base+'/roundReports/0'))==report
+    denied(db(p1,'GET',base+'/roundReports'))
+    denied(db(p1,'GET',base+'/roundReports/0'))
+    print('PASS: pausa e ripresa, risposte immutabili, report privato atomico.')
+finally:
+    ok(db(host,'DELETE',base))
