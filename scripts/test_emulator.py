@@ -99,13 +99,57 @@ for assignment in ('free','manual','random'):
         ok(db(host,'DELETE',base))
 print('PASS: squadre libere, manuali e casuali; accesso, blocco ingressi e assegnazione protetti.')
 
+
+# Verified accounts, immutable unique nicknames and private revisioned cloud.
+def verified_account(anonymous=None):
+    email='quiz-'+str(random.randrange(10**12))+'@example.com'
+    password='Example123!'
+    api='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:'
+    if anonymous:
+        result=ok(request('POST',api+'update?key=demo',{'idToken':anonymous[1],'email':email,'password':password,'returnSecureToken':True}))
+        assert result['localId']==anonymous[0]
+    else:
+        result=ok(request('POST',api+'signUp?key=demo',{'email':email,'password':password,'returnSecureToken':True}))
+    unverified=(result['localId'],result['idToken'])
+    denied(db(unverified,'PATCH','',{'profiles/'+unverified[0]+'/nickname':'unverified','nicknames/unverified':unverified[0]}))
+    ok(request('POST',api+'sendOobCode?key=demo',{'requestType':'VERIFY_EMAIL','idToken':result['idToken']}))
+    codes=ok(request('GET','http://127.0.0.1:9099/emulator/v1/projects/demo-quizbattle/oobCodes'))['oobCodes']
+    code=next(c['oobCode'] for c in codes if c.get('email')==email)
+    ok(request('POST',api+'update?key=demo',{'oobCode':code}))
+    logged=ok(request('POST',api+'signInWithPassword?key=demo',{'email':email,'password':password,'returnSecureToken':True}))
+    return (logged['localId'],logged['idToken'])
+guest=host
+host=verified_account(guest)
+other=verified_account()
+assert ok(db(host,'GET','capabilities/accounts')) is None
+nickname='test_player'
+claim={'profiles/'+host[0]+'/nickname':nickname,'nicknames/'+nickname:host[0]}
+denied(db(guest,'PATCH','',claim))
+denied(db(host,'PUT','nicknames/'+nickname,host[0]))
+ok(db(host,'PATCH','',claim))
+denied(db(other,'PATCH','',{'profiles/'+other[0]+'/nickname':nickname,'nicknames/'+nickname:other[0]}))
+denied(db(host,'PATCH','',{'profiles/'+host[0]+'/nickname':'other_name','nicknames/other_name':host[0]}))
+denied(db(other,'GET','profiles/'+host[0]))
+denied(db(other,'GET','nicknames'))
+cloud='cloudLibraries/'+host[0]
+data={'revision':1,'quizzes':'[]','prefs':'{}'}
+denied(db(other,'GET',cloud))
+denied(db(guest,'PUT',cloud,data))
+ok(db(host,'PUT',cloud,data))
+denied(db(other,'PUT',cloud,data))
+denied(db(host,'PATCH',cloud,{'prefs':'{"sound":false}'}))
+denied(db(host,'PUT',cloud,{'revision':2,'quizzes':'x'*2000001,'prefs':'{}'}))
+ok(db(host,'PUT',cloud,{'revision':2,'quizzes':'[]','prefs':'{"sound":false}'}))
+assert ok(db(host,'GET',cloud))['revision']==2
+print('PASS: account collegato, email verificata, nickname univoco e libreria privata con revisione.')
+
 # Community access and atomic publication.
 assert ok(db(host,'GET','capabilities/community')) is None
 import uuid
 quiz_json=json.dumps({'format':'quizbattle','version':1,'quiz':{'id':'x','title':'Example','questions':[{'id':'q','text':'Question?','options':['A','B'],'correct':[0],'seconds':20}]}})
 def shared_paths(slot,visibility):
     token=uuid.uuid4().hex; owner=host[0]
-    info={'owner':owner,'slot':slot,'token':token,'title':'Example','category':'Test','description':'','count':1,'publishedAt':now(),'visibility':visibility}
+    info={'owner':owner,'slot':slot,'token':token,'title':'Example','category':'Test','description':'','count':1,'publishedAt':now(),'visibility':visibility,'author':nickname}
     payload='sharedQuizzes/'+owner+'/'+slot+'/'+token
     index='shareIndex/'+owner+'/'+slot
     catalog='quizCatalog/'+owner+'_'+slot
@@ -116,6 +160,7 @@ link,payload,index,catalog,info=shared_paths('s0','link')
 public,payload2,index2,catalog2,info2=shared_paths('s1','public')
 try:
     denied(db(players[0],'PATCH','',link))
+    denied(db(guest,'PATCH','',link))
     denied(db(host,'PUT',catalog2,info2))
     denied(db(host,'PUT',index,info))
     denied(db(host,'PUT',payload,link[payload]))

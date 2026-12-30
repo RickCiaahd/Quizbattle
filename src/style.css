@@ -50,3 +50,6 @@
 .share-notice p{font-size:14px;line-height:1.5;color:var(--muted)}
 .shared-cover{width:100%;max-height:240px;object-fit:cover;border-radius:14px}
 @media(max-width:700px){.app-nav a{font-size:11px;padding:8px 1px}.link-import,.community-filters{grid-template-columns:1fr}.share-page{padding:18px}.community-card{padding:16px}.dashboard .history-link{min-height:62px}}
+.account-link{color:var(--accent,#d5ff63);font-weight:700;text-decoration:none;padding:.55rem .7rem;border:1px solid #45606c;border-radius:12px;max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-page{max-width:660px;margin:0 auto;display:grid;gap:15px}.account-page form{display:grid;gap:14px}.account-page .segmented{display:flex;gap:8px}.account-page .segmented button{flex:1}.account-page p{margin:0}.account-page h1,.account-page h2{margin:0}
+@media(max-width:600px){header{flex-wrap:wrap;gap:8px}.account-link{font-size:.85rem;padding:.4rem .55rem}.status{font-size:.75rem}}

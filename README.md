@@ -1,4 +1,4 @@
-# QuizBattle 0.5.0 ⚡
+# QuizBattle 0.6.0 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -126,3 +126,13 @@ Test automatico delle regole con 13 giocatori (inclusi testo, numero, espulsione
 npx --yes --package firebase-tools@13.35.1 firebase emulators:exec --only auth,database --project demo-quizbattle "python scripts/test_emulator.py"
 ```
 Il test usa esclusivamente localhost e un progetto demo, non il progetto reale.
+
+## 0.6 — Account e Cloud
+1. Firebase Console → Authentication → Metodo di accesso → **Email/password** → abilita il primo interruttore (non è necessario il link di accesso senza password). Mantieni **Anonimo** abilitato.
+2. Realtime Database → Regole → sostituisci tutto con `database.rules.json` e pubblica. Nessuna modifica al piano Spark o ad Analytics.
+3. Apri QuizBattle, seleziona **Accedi**, registrati e verifica la mail. Torna nella pagina account, premi **Ho verificato l’email** e riserva il nickname (3–20 caratteri, lettere ASCII minuscole, numeri e underscore; univoco senza distinzione di maiuscole). Login tramite email/password; email mai pubblica.
+4. La registrazione collega, quando possibile, l'identità anonima già presente nel browser e conserva le vecchie condivisioni; accedere a un account distinto non trasferisce invece i link dell'identità anonima. Prima del cambio di identità esporta i quiz e gestisci i vecchi link.
+5. Gli ospiti continuano a creare/importare/esportare, ospitare e partecipare. I nuovi quiz sono in sessionStorage (la scheda; alcuni browser possono ripristinarla). I quiz salvati prima della 0.6 in localStorage non vengono cancellati. La prima libreria cloud importa la raccolta ospite; per un account esistente usa **Importa quiz di questo browser**. Le copie in conflitto con lo stesso ID ricevono un ID nuovo.
+6. Gli account verificati sincronizzano quiz, preferiti e impostazioni con un limite applicativo di 100 quiz e 2 milioni di caratteri JSON per account. Le regole limitano la stringa a 2 milioni e impediscono letture/scritture estranee; il limite di 100 quiz è lato client. In caso di conflitto tra dispositivi la versione locale rimane intatta fino alla scelta manuale nella pagina Account. Le modifiche in attesa sono conservate nella cache locale dell'account e l'uscita è bloccata finché non sincronizzate; esporta un backup in caso di problemi.
+7. Le pubblicazioni pubbliche e tramite link richiedono ora email verificata e nickname; le copie già condivise restano consultabili e il proprietario originale può revocarle. Il nickname dell'autore compare nelle nuove pubblicazioni. Gli ospiti possono importare copie temporanee.
+8. Le partite degli ospiti conservano la copia integrale del quiz solo nella sessione della scheda e una scheda storica con PIN e titolo nel browser, per la pulizia delle stanze. Non è possibile riprendere la conduzione se la copia temporanea è scomparsa. Le impostazioni e quote Firebase si applicano a tutto il progetto; nessuna attivazione di servizi a pagamento.

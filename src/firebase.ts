@@ -1,12 +1,26 @@
+import {type Account,type CloudData,nicknameOf} from './account';
 import {type ShareKey,type ShareInfo,type Visibility,CATALOG_LIMIT,createToken,nextSlot,prepareShare,importSharedQuiz,isShareKey,sortedShares} from './community';
 import {type TeamSettings,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
-import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
+import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator,onIdTokenChanged,linkWithCredential,EmailAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,type Auth,type User} from 'firebase/auth';
 import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,query,orderByChild,limitToLast,type Database} from 'firebase/database';
 import {type Room,type Quiz,type Player,type Submission,type Standing,type ScoringSettings,type AnswerInput,type ShuffleSettings,createShuffleSettings,resolveShuffle,matchQuiz,isWritten,answerText,DEFAULT_SCORING,resolveScoring,gradeAnswer,summarizeRound,publicQuestion} from './model';
-let db:Database,uid='',offset=0;
+let db:Database,auth:Auth,uid='',offset=0;
 export const now=()=>Date.now()+offset;
-export async function connect(){const r=await fetch(import.meta.env.BASE_URL+'firebase-config.json',{cache:'no-store'});const emulator=import.meta.env.DEV&&import.meta.env.VITE_EMULATOR==='true';const c=emulator?{apiKey:'demo',projectId:'demo-quizbattle',databaseURL:'https://demo-quizbattle-default-rtdb.firebaseio.com',appId:'demo'}:await r.json() as FirebaseOptions;if(!c.apiKey||!c.databaseURL||!c.projectId)throw Error('Firebase non configurato. La modalità allenamento è comunque disponibile.');const app=initializeApp(c);const auth=getAuth(app);if(emulator)connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});await setPersistence(auth,browserLocalPersistence);await auth.authStateReady();uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;db=getDatabase(app);if(emulator)connectDatabaseEmulator(db,'127.0.0.1',9000);onValue(ref(db,'.info/serverTimeOffset'),s=>offset=Number(s.val())||0);return uid;}
+export async function connect(){const r=await fetch(import.meta.env.BASE_URL+'firebase-config.json',{cache:'no-store'});const emulator=import.meta.env.DEV&&import.meta.env.VITE_EMULATOR==='true';const c=emulator?{apiKey:'demo',projectId:'demo-quizbattle',databaseURL:'https://demo-quizbattle-default-rtdb.firebaseio.com',appId:'demo'}:await r.json() as FirebaseOptions;if(!c.apiKey||!c.databaseURL||!c.projectId)throw Error('Firebase non configurato. La modalità allenamento è comunque disponibile.');const app=initializeApp(c);auth=getAuth(app);if(emulator)connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});await setPersistence(auth,browserLocalPersistence);await auth.authStateReady();uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;db=getDatabase(app);if(emulator)connectDatabaseEmulator(db,'127.0.0.1',9000);onValue(ref(db,'.info/serverTimeOffset'),s=>offset=Number(s.val())||0);return uid;}
+const accountOf=(u:User|null):Account=>({uid:u?.uid??'',anonymous:u?.isAnonymous??true,email:u?.email??'',verified:u?.emailVerified??false});
+export function watchAccount(fn:(a:Account)=>void){return onIdTokenChanged(auth,u=>{uid=u?.uid??'';fn(accountOf(u))});}
+export async function registerAccount(email:string,password:string){const result=auth.currentUser?.isAnonymous?await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password)):await createUserWithEmailAndPassword(auth,email,password);uid=result.user.uid;await result.user.getIdToken(true);await sendEmailVerification(result.user);}
+export async function loginAccount(email:string,password:string){await signInWithEmailAndPassword(auth,email,password);}
+export async function logoutAccount(){await signOut(auth);await signInAnonymously(auth);}
+export async function refreshAccount(){const u=auth.currentUser;if(!u)throw Error('Accedi prima.');await reload(u);await u.getIdToken(true);return accountOf(u);}
+export async function resendVerification(){if(!auth.currentUser)throw Error('Accedi prima.');await sendEmailVerification(auth.currentUser);}
+export async function resetPassword(email:string){await sendPasswordResetEmail(auth,email);}
+export async function readNickname(id:string):Promise<string>{return (await get(ref(db,'profiles/'+id+'/nickname'))).val()??'';}
+export async function claimNickname(value:string){const nickname=nicknameOf(value);await update(ref(db),{['nicknames/'+nickname]:uid,['profiles/'+uid+'/nickname']:nickname});return nickname;}
+export async function readCloud(id:string):Promise<CloudData|null>{return (await get(ref(db,'cloudLibraries/'+id))).val();}
+export function watchCloud(id:string,fn:(v:CloudData|null)=>void,err:(e:Error)=>void){return onValue(ref(db,'cloudLibraries/'+id),s=>fn(s.val()),err);}
+export async function writeCloud(id:string,expected:number,data:CloudData){if(uid!==id)throw Error('Account cambiato.');const path=ref(db,'cloudLibraries/'+id);await get(path);const result=await runTransaction(path,current=>(current?.revision??0)===expected?data:undefined,{applyLocally:false});if(!result.committed)throw Error('La libreria è stata modificata su un altro dispositivo.');}
 export const listen=<T>(path:string,fn:(v:T|null)=>void,err:(e:Error)=>void)=>onValue(ref(db,path),s=>fn(s.val()),err);
 async function requireRules03(){try{await get(ref(db,'capabilities/typedAnswers'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.3 per utilizzare questa funzionalità.');throw e;}}
 export async function createRoom(quiz:Quiz,mode:Room['mode'],options?:{scoring:ScoringSettings;shuffle:ShuffleSettings;teams?:TeamSettings}){if(quiz.questions.some(isWritten))await requireRules03();if(mode==='team'&&options?.teams){try{await get(ref(db,'capabilities/advancedTeams'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Per le squadre avanzate pubblica le regole Firebase 0.4.');throw e;}}for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),scoring:resolveScoring(options?.scoring??DEFAULT_SCORING),shuffle:{...createShuffleSettings(),questions:options?.shuffle.questions??false,answers:options?.shuffle.answers??false},...(mode==='team'&&options?.teams?{teamSettings:validateTeams(options.teams)}:{})};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed)return pin;}throw Error('Impossibile creare un PIN. Riprova.');}
@@ -61,9 +75,10 @@ export async function listShares(){await requireSharing();return sortedShares((a
 export async function listCommunity(){await requireSharing();return sortedShares((await get(query(ref(db,'quizCatalog'),orderByChild('publishedAt'),limitToLast(CATALOG_LIMIT)))).val()).filter(x=>x.visibility==='public');}
 export async function publishShare(quiz:Quiz,visibility:Visibility,description:string){
  await requireSharing();
+ const author=await readNickname(uid);if(!auth.currentUser?.emailVerified||!author)throw Error('Per condividere serve un account verificato con nickname.');
  const existing=(await get(ref(db,'shareIndex/'+uid))).val() as Record<string,ShareInfo>|null;
  const key:ShareKey={owner:uid,slot:nextSlot(existing),token:createToken()};
- const {info,json}=prepareShare(quiz,visibility,description,key,now());
+ const {info,json}=prepareShare(quiz,visibility,description,key,now());info.author=author;
  const path=key.owner+'/'+key.slot+'/'+key.token;
  const updates:Record<string,unknown>={['sharedQuizzes/'+path]:{info,quiz:json},['shareIndex/'+uid+'/'+key.slot]:info};
  if(visibility==='public')updates['quizCatalog/'+uid+'_'+key.slot]=info;

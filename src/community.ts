@@ -3,7 +3,7 @@ import {sanitizeImportedQuiz} from './media';
 
 export type Visibility='link'|'public';
 export type ShareKey={owner:string;slot:string;token:string};
-export type ShareInfo=ShareKey&{title:string;category:string;description:string;count:number;publishedAt:number;visibility:Visibility};
+export type ShareInfo=ShareKey&{title:string;category:string;description:string;count:number;publishedAt:number;visibility:Visibility;author?:string};
 export const SHARE_LIMIT=10;
 export const CATALOG_LIMIT=50;
 export const SHARE_JSON_LIMIT=1_000_000;
