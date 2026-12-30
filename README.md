@@ -1,4 +1,4 @@
-# QuizBattle 0.6.1 ⚡
+# QuizBattle 0.6.2 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -139,3 +139,6 @@ Il test usa esclusivamente localhost e un progetto demo, non il progetto reale.
 
 ### 0.6.1
 Tutti i quiz, incluso il quiz natalizio iniziale, possono essere eliminati previa conferma. Il menu azioni usa una finestra modale scorrevole sopra la navigazione fissa. Non cambia lo schema Firebase; non occorre ripubblicare le regole.
+
+### 0.6.2
+Corrette pubblicazione e revoca delle condivisioni: l'aggiornamento atomico usa il riferimento radice Firebase senza un percorso vuoto. Regole invariate.

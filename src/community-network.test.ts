@@ -1,0 +1,50 @@
+import {afterAll,beforeAll,beforeEach,describe,expect,it,vi} from 'vitest';
+import type {Quiz} from './model';
+import type {ShareInfo} from './community';
+import type {DatabaseReference} from 'firebase/database';
+const server=vi.hoisted(()=>({
+ user:{uid:'owner123',emailVerified:true,isAnonymous:false},
+ get:vi.fn(async(_ref:DatabaseReference):Promise<{val:()=>unknown}>=>({val:()=>null})),
+ update:vi.fn(async(_ref:DatabaseReference,_data:unknown)=>{})
+}));
+vi.mock('firebase/auth',async importOriginal=>{
+ const original=await importOriginal<typeof import('firebase/auth')>();
+ return {...original,getAuth:()=>({currentUser:server.user,authStateReady:async()=>{}}),setPersistence:async()=>{}};
+});
+vi.mock('firebase/database',async importOriginal=>{
+ const original=await importOriginal<typeof import('firebase/database')>();
+ return {...original,get:server.get,update:server.update,onValue:vi.fn()};
+});
+import {connect,publishShare,revokeShare} from './firebase';
+const quiz:Quiz={id:'local',title:'Test Community',questions:[{id:'q',text:'Due più due?',options:['4','5'],correct:[0],seconds:20}]};
+function setReads(existing:Record<string,ShareInfo>|null=null){
+ server.get.mockImplementation(async reference=>({val:()=>reference.key==='nickname'?'test_user':reference.key==='owner123'?existing:null}));
+}
+describe('Community Firebase SDK root updates',()=>{
+ beforeAll(async()=>{
+  vi.stubGlobal('fetch',vi.fn(async()=>({json:async()=>({apiKey:'demo',projectId:'demo-quizbattle',databaseURL:'https://demo-quizbattle-default-rtdb.firebaseio.com',appId:'demo'})})));
+  await connect();
+ });
+ afterAll(()=>vi.unstubAllGlobals());
+ beforeEach(()=>{server.update.mockClear();server.get.mockClear();setReads();});
+ for(const visibility of ['public','link'] as const){
+  it('publishes '+visibility+' with one atomic update at the actual SDK root',async()=>{
+   const info=await publishShare(quiz,visibility,'Test');
+   expect(server.update).toHaveBeenCalledTimes(1);
+   const [root,changes]=server.update.mock.calls[0];
+   expect(root.key).toBeNull();expect(root.parent).toBeNull();
+   const payload='sharedQuizzes/'+info.owner+'/'+info.slot+'/'+info.token;
+   expect(changes).toMatchObject({[payload]:{info,quiz:expect.any(String)},['shareIndex/'+info.owner+'/'+info.slot]:info});
+   expect(Object.hasOwn(changes as object,'quizCatalog/'+info.owner+'_'+info.slot)).toBe(visibility==='public');
+  });
+  it('revokes '+visibility+' with one atomic update at the actual SDK root',async()=>{
+   const info:ShareInfo={owner:'owner123',slot:'s0',token:'a'.repeat(32),title:'Test',category:'',description:'',author:'test_user',publishedAt:123,count:1,visibility};
+   server.get.mockImplementation(async reference=>({val:()=>reference.key==='s0'?info:null}));
+   await revokeShare(info);
+   expect(server.update).toHaveBeenCalledTimes(1);
+   const [root,changes]=server.update.mock.calls[0];
+   expect(root.key).toBeNull();expect(root.parent).toBeNull();
+   expect(changes).toEqual({['sharedQuizzes/owner123/s0/'+info.token]:null,'shareIndex/owner123/s0':null,...(visibility==='public'?{'quizCatalog/owner123_s0':null}:{})});
+  });
+ }
+});

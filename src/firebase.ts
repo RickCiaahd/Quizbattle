@@ -82,7 +82,7 @@ export async function publishShare(quiz:Quiz,visibility:Visibility,description:s
  const path=key.owner+'/'+key.slot+'/'+key.token;
  const updates:Record<string,unknown>={['sharedQuizzes/'+path]:{info,quiz:json},['shareIndex/'+uid+'/'+key.slot]:info};
  if(visibility==='public')updates['quizCatalog/'+uid+'_'+key.slot]=info;
- await update(ref(db,''),updates);
+ await update(ref(db),updates);
  return info;
 }
 export async function fetchShare(key:ShareKey){
@@ -100,5 +100,5 @@ export async function revokeShare(info:ShareInfo){
  if(!existing||existing.token!==info.token)throw Error('La condivisione è già cambiata. Aggiorna la lista.');
  const updates:Record<string,unknown>={['sharedQuizzes/'+uid+'/'+info.slot+'/'+info.token]:null,['shareIndex/'+uid+'/'+info.slot]:null};
  if(info.visibility==='public')updates['quizCatalog/'+uid+'_'+info.slot]=null;
- await update(ref(db,''),updates);
+ await update(ref(db),updates);
 }
