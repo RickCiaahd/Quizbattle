@@ -1,6 +1,6 @@
-export type FlowSettings={autoAdvance:boolean;leaderboard:boolean};
+export type FlowSettings={autoAdvance:boolean;leaderboard:boolean;playerMedia?:boolean};
 export const defaultFlow:FlowSettings={autoAdvance:false,leaderboard:true};
-export function resolveFlow(v?:Partial<FlowSettings>):FlowSettings{return {autoAdvance:v?.autoAdvance===true,leaderboard:v?.leaderboard!==false}}
+export function resolveFlow(v?:Partial<FlowSettings>):FlowSettings{return {autoAdvance:v?.autoAdvance===true,leaderboard:v?.leaderboard!==false,...(v?.playerMedia===true?{playerMedia:true}:{})}}
 export type PauseWindow={from:number;to:number};
 export function activeElapsed(at:number,start:number,pauses?:Record<string,PauseWindow>|PauseWindow[]){
  const elapsed=Math.max(0,at-start);

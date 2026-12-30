@@ -243,3 +243,83 @@ try:
     print('PASS: pausa e ripresa, risposte immutabili, report privato atomico.')
 finally:
     ok(db(host,'DELETE',base))
+
+# 0.9 community: verified profiles, private interaction, stable link updates,
+# administrator allowlist, reports, and public media only when opted in.
+assert ok(db(host,'GET','capabilities/social09')) is None
+other_nick='quiztester_'+str(random.randint(100,999))
+ok(db(other,'PATCH','',{'profiles/'+other[0]+'/nickname':other_nick,'nicknames/'+other_nick:other[0]}))
+profile={'nickname':nickname,'bio':'Profilo di collaudo','avatar':'⚡'}
+ok(db(host,'PUT','publicProfiles/'+host[0],profile))
+assert ok(db(players[0],'GET','publicProfiles/'+host[0]))==profile
+denied(db(other,'PUT','publicProfiles/'+host[0],profile))
+denied(db(other,'PUT','admins/'+other[0],True))
+# Emulator-only administrative privilege; never use this token for production.
+admin_url='http://127.0.0.1:9000/admins/'+host[0]+'.json?ns=demo-quizbattle-default-rtdb'
+req=urllib.request.Request(admin_url,data=b'true',method='PUT',headers={'Authorization':'Bearer owner','Content-Type':'application/json'})
+with opener.open(req,timeout=10) as res: assert res.status==200
+assert ok(db(host,'GET','admins/'+host[0])) is True
+denied(db(other,'GET','admins/'+host[0]))
+paths,payload,index,catalog,info=shared_paths('s2','public')
+ok(db(host,'PATCH','',paths))
+key=host[0]+'/s2/'+info['token']
+social='engagement/'+key
+try:
+    denied(db(other,'PUT',social+'/stats',{'sum':5,'ratings':1,'imports':1}))
+    changes={'stats':{'sum':0,'ratings':0,'imports':1},'users/'+other[0]:{'rating':0,'imported':True}}
+    denied(db(players[0],'PATCH',social,{'stats':{'sum':0,'ratings':0,'imports':1},'users/'+players[0][0]:{'rating':0,'imported':True}}))
+    ok(db(other,'PATCH',social,changes))
+    denied(db(other,'PATCH',social,{'stats':{'sum':0,'ratings':0,'imports':2},'users/'+other[0]:{'rating':0,'imported':True}}))
+    ok(db(other,'PATCH',social,{'stats':{'sum':5,'ratings':1,'imports':1},'users/'+other[0]:{'rating':5,'imported':True}}))
+    ok(db(other,'PATCH',social,{'stats':{'sum':3,'ratings':1,'imports':1},'users/'+other[0]:{'rating':3,'imported':True}}))
+    assert ok(db(players[0],'GET',social+'/stats'))=={'sum':3,'ratings':1,'imports':1}
+    denied(db(players[0],'GET',social+'/users'))
+    denied(db(players[0],'GET',social+'/users/'+other[0]))
+    denied(db(other,'GET',social))
+    # Stable token, single atomic update; old link still readable; stats untouched.
+    info2={**info,'description':'Aggiornato','publishedAt':max(now(),info['publishedAt']+1)}
+    replacement={payload:{'info':info2,'quiz':quiz_json},index:info2,catalog:info2}
+    denied(db(other,'PATCH','',replacement))
+    denied(db(host,'PATCH',payload,{'quiz':'changed'}))
+    ok(db(host,'PATCH','',replacement))
+    assert ok(db(players[0],'GET',payload))['info']['description']=='Aggiornato'
+    assert ok(db(players[0],'GET',social+'/stats'))['imports']==1
+    assert len(ok(db(players[0],'GET','quizCatalog',params={'orderBy':'"owner"','equalTo':json.dumps(host[0]),'limitToLast':10})))>=1
+    fav=json.dumps([{'owner':host[0],'slot':'s2','token':info['token']}])
+    ok(db(other,'PUT','communityFavorites/'+other[0],fav))
+    denied(db(host,'GET','communityFavorites/'+other[0]))
+    reportid=host[0]+'_s2_'+info['token']+'_'+other[0]
+    rep={'owner':host[0],'slot':'s2','token':info['token'],'reporter':other[0],'reason':'Spam','note':'Test','createdAt':now()}
+    ok(db(other,'PUT','abuseReports/'+reportid,rep))
+    denied(db(other,'PUT','abuseReports/'+reportid,rep))
+    denied(db(other,'GET','abuseReports',params={'orderBy':'"createdAt"','limitToLast':50}))
+    assert reportid in ok(db(host,'GET','abuseReports',params={'orderBy':'"createdAt"','limitToLast':50}))
+    # Admin removes an unrelated user's share, not just their own.
+    op,oi,oc,oinfo= None,None,None,None
+    otherkey={'owner':other[0],'slot':'s0','token':uuid.uuid4().hex,'title':'Example','category':'Test','description':'','count':1,'publishedAt':now(),'visibility':'public','author':other_nick}
+    op='sharedQuizzes/'+other[0]+'/s0/'+otherkey['token'];oi='shareIndex/'+other[0]+'/s0';oc='quizCatalog/'+other[0]+'_s0'
+    ok(db(other,'PATCH','',{op:{'info':otherkey,'quiz':quiz_json},oi:otherkey,oc:otherkey}))
+    denied(db(players[0],'PATCH','',{op:None,oi:None,oc:None}))
+    ok(db(host,'PATCH','',{op:None,oi:None,oc:None}))
+    ok(db(host,'DELETE','abuseReports/'+reportid))
+    print('PASS: profili, voti e contatori atomici privati, aggiornamento link, preferiti, segnalazioni e moderazione.')
+finally:
+    ok(db(host,'PATCH','',{payload:None,index:None,catalog:None,social:None}))
+pin=str(random.randint(100000,999999));base='rooms/'+pin
+meta={'owner':other[0],'title':'Media','mode':'solo','phase':'lobby','index':-1,'total':1,'createdAt':now(),'flow':{'autoAdvance':False,'leaderboard':True,'playerMedia':False}}
+ok(db(other,'PUT',base+'/meta',meta))
+try:
+    directory={'owner':other[0],'title':'Media','createdAt':meta['createdAt']}
+    ok(db(other,'PUT','roomDirectory/'+pin,directory))
+    denied(db(players[0],'GET','roomDirectory',params={'orderBy':'"createdAt"','limitToLast':50}))
+    assert pin in ok(db(host,'GET','roomDirectory',params={'orderBy':'"createdAt"','limitToLast':50}))
+    media={'kind':'video','url':'https://example.com/clip.mp4','start':0,'end':4,'timing':'after'}
+    denied(db(other,'PATCH',base+'/meta',{'playerMedia':media}))
+    ok(db(other,'PATCH',base+'/meta',{'flow/playerMedia':True}))
+    ok(db(other,'PATCH',base+'/meta',{'phase':'media','index':0,'question':{'id':'q','text':'Clip','options':['A','B'],'seconds':20},'playerMedia':media}))
+    assert ok(db(players[0],'GET',base+'/meta'))['playerMedia']==media
+    denied(db(players[0],'DELETE',base))
+    ok(db(host,'PATCH','',{base:None,'roomDirectory/'+pin:None}))
+    print('PASS: directory amministratore e media partecipanti solo con opt-in.')
+finally:
+    db(other,'DELETE',base)

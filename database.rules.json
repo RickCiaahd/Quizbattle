@@ -4,7 +4,7 @@
     ".write": false,
     "rooms": {
       "$pin": {
-        ".write": "auth != null && data.child('meta/owner').val() === auth.uid && !newData.exists()",
+        ".write": "auth != null && (data.child('meta/owner').val() === auth.uid || (auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)) && !newData.exists()",
         "meta": {
           ".read": "auth != null && (!data.exists() || data.child('createdAt').val() > now - 86400000)",
           ".write": "auth != null && $pin.matches(/^[0-9]{6}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.child('owner').val() === auth.uid && newData.child('owner').val() === auth.uid))",
@@ -59,6 +59,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "playerMedia": {
+              ".validate": "newData.isBoolean()"
             }
           },
           "pausedAt": {
@@ -79,6 +82,27 @@
               "$other": {
                 ".validate": false
               }
+            }
+          },
+          "playerMedia": {
+            ".validate": "newData.parent().child('flow/playerMedia').val() === true && newData.hasChildren(['kind','url','start','end','timing']) && newData.child('end').val() > newData.child('start').val() && newData.child('end').val() - newData.child('start').val() <= 240",
+            "kind": {
+              ".validate": "newData.val() === 'audio' || newData.val() === 'video' || newData.val() === 'youtube'"
+            },
+            "url": {
+              ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/[^ ]+$/)"
+            },
+            "start": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "end": {
+              ".validate": "newData.isNumber() && newData.val() <= 86400 && newData.val() % 1 === 0"
+            },
+            "timing": {
+              ".validate": "newData.val() === 'after' || newData.val() === 'during'"
+            },
+            "$other": {
+              ".validate": false
             }
           }
         },
@@ -165,6 +189,10 @@
       "flow08": {
         ".read": "auth != null",
         ".write": false
+      },
+      "social09": {
+        ".read": "auth != null",
+        ".write": false
       }
     },
     "sharedQuizzes": {
@@ -172,8 +200,8 @@
         "$slot": {
           "$token": {
             ".read": "auth != null && $slot.matches(/^s[0-9]$/) && $token.matches(/^[0-9a-f]{32}$/)",
-            ".write": "auth != null && auth.uid === $owner && $slot.matches(/^s[0-9]$/) && $token.matches(/^[0-9a-f]{32}$/) && ((!data.exists() && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && !data.parent().exists() && newData.exists()) || (data.exists() && !newData.exists() && !newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).exists() && !newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).exists()))",
-            ".validate": "newData.hasChildren(['info','quiz']) && newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).exists() && newData.child('info').child('owner').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('owner').val() && newData.child('info').child('slot').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('slot').val() && newData.child('info').child('token').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('token').val() && newData.child('info').child('title').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('title').val() && newData.child('info').child('category').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('category').val() && newData.child('info').child('description').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('description').val() && newData.child('info').child('count').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('count').val() && newData.child('info').child('publishedAt').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('publishedAt').val() && newData.child('info').child('visibility').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('visibility').val() && ((newData.child('info').child('visibility').val() === 'public' && newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).exists() && newData.child('info').child('owner').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('owner').val() && newData.child('info').child('slot').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('slot').val() && newData.child('info').child('token').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('token').val() && newData.child('info').child('title').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('title').val() && newData.child('info').child('category').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('category').val() && newData.child('info').child('description').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('description').val() && newData.child('info').child('count').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('count').val() && newData.child('info').child('publishedAt').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('publishedAt').val() && newData.child('info').child('visibility').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('visibility').val()) || (newData.child('info').child('visibility').val() === 'link' && !newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).exists()))",
+            ".write": "auth != null && $slot.matches(/^s[0-9]$/) && $token.matches(/^[0-9a-f]{32}$/) && ((auth.uid === $owner && auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && newData.exists() && ((!data.exists() && !data.parent().exists()) || (data.exists() && newData.child('info/publishedAt').val() > data.child('info/publishedAt').val() && newData.child('info/visibility').val() === data.child('info/visibility').val()))) || ((auth.uid === $owner || (auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)) && data.exists() && !newData.exists() && !newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).exists() && !newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).exists()))",
+            ".validate": "newData.hasChildren(['info','quiz']) && newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).exists() && newData.child('info').child('owner').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('owner').val() && newData.child('info').child('slot').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('slot').val() && newData.child('info').child('token').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('token').val() && newData.child('info').child('title').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('title').val() && newData.child('info').child('category').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('category').val() && newData.child('info').child('description').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('description').val() && newData.child('info').child('count').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('count').val() && newData.child('info').child('publishedAt').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('publishedAt').val() && newData.child('info').child('visibility').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('visibility').val() && ((newData.child('info').child('visibility').val() === 'public' && newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).exists() && newData.child('info').child('owner').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('owner').val() && newData.child('info').child('slot').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('slot').val() && newData.child('info').child('token').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('token').val() && newData.child('info').child('title').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('title').val() && newData.child('info').child('category').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('category').val() && newData.child('info').child('description').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('description').val() && newData.child('info').child('count').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('count').val() && newData.child('info').child('publishedAt').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('publishedAt').val() && newData.child('info').child('visibility').val() === newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).child('visibility').val()) || (newData.child('info').child('visibility').val() === 'link' && !newData.parent().parent().parent().parent().child('quizCatalog').child($owner+'_'+$slot).exists())) && newData.child('info/author').val() === newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).child('author').val()",
             "info": {
               ".validate": "newData.hasChildren(['owner','slot','token','title','category','description','count','publishedAt','visibility','author'])",
               "owner": {
@@ -224,8 +252,8 @@
       "$owner": {
         ".read": "auth != null && auth.uid === $owner",
         "$slot": {
-          ".write": "auth != null && auth.uid === $owner && $slot.matches(/^s[0-9]$/) && ((!data.exists() && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && newData.exists()) || (data.exists() && !newData.exists() && !newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(data.child('token').val()).exists()))",
-          ".validate": "newData.hasChildren(['owner','slot','token','title','category','description','count','publishedAt','visibility','author']) && newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').exists() && newData.child('owner').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('owner').val() && newData.child('slot').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('slot').val() && newData.child('token').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('token').val() && newData.child('title').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('title').val() && newData.child('category').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('category').val() && newData.child('description').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('description').val() && newData.child('count').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('count').val() && newData.child('publishedAt').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('publishedAt').val() && newData.child('visibility').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('visibility').val()",
+          ".write": "auth != null && $slot.matches(/^s[0-9]$/) && ((auth.uid === $owner && auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && newData.exists() && (!data.exists() || (newData.child('token').val() === data.child('token').val() && newData.child('publishedAt').val() > data.child('publishedAt').val() && newData.child('visibility').val() === data.child('visibility').val()))) || ((auth.uid === $owner || (auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)) && data.exists() && !newData.exists() && !newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(data.child('token').val()).exists()))",
+          ".validate": "newData.hasChildren(['owner','slot','token','title','category','description','count','publishedAt','visibility','author']) && newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').exists() && newData.child('owner').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('owner').val() && newData.child('slot').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('slot').val() && newData.child('token').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('token').val() && newData.child('title').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('title').val() && newData.child('category').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('category').val() && newData.child('description').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('description').val() && newData.child('count').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('count').val() && newData.child('publishedAt').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('publishedAt').val() && newData.child('visibility').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('visibility').val() && newData.child('author').val() === newData.parent().parent().parent().child('sharedQuizzes').child($owner).child($slot).child(newData.child('token').val()).child('info').child('author').val()",
           "owner": {
             ".validate": "newData.isString() && newData.val() === $owner"
           },
@@ -258,18 +286,20 @@
           },
           "author": {
             ".validate": "newData.isString() && newData.val() === root.child('profiles').child(auth.uid).child('nickname').val()"
-          }
+          },
+          ".read": "(auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)"
         }
       }
     },
     "quizCatalog": {
-      ".read": "auth != null && query.orderByChild === 'publishedAt' && query.limitToLast !== null && query.limitToLast <= 50",
+      ".read": "auth != null && ((query.orderByChild === 'publishedAt' && query.limitToLast !== null && query.limitToLast <= 50) || (query.orderByChild === 'owner' && query.equalTo !== null && query.limitToLast !== null && query.limitToLast <= 10))",
       ".indexOn": [
-        "publishedAt"
+        "publishedAt",
+        "owner"
       ],
       "$entry": {
-        ".write": "auth != null && ((!data.exists() && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && newData.exists() && newData.child('owner').val() === auth.uid && $entry === auth.uid + '_' + newData.child('slot').val()) || (data.exists() && data.child('owner').val() === auth.uid && !newData.exists() && !newData.parent().parent().child('sharedQuizzes').child(data.child('owner').val()).child(data.child('slot').val()).child(data.child('token').val()).exists()))",
-        ".validate": "newData.hasChildren(['owner','slot','token','title','category','description','count','publishedAt','visibility','author']) && newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').exists() && newData.child('owner').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('owner').val() && newData.child('slot').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('slot').val() && newData.child('token').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('token').val() && newData.child('title').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('title').val() && newData.child('category').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('category').val() && newData.child('description').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('description').val() && newData.child('count').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('count').val() && newData.child('publishedAt').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('publishedAt').val() && newData.child('visibility').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('visibility').val()",
+        ".write": "auth != null && ((auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && newData.exists() && newData.child('owner').val() === auth.uid && $entry === auth.uid + '_' + newData.child('slot').val() && (!data.exists() || (data.child('owner').val() === auth.uid && newData.child('token').val() === data.child('token').val() && newData.child('publishedAt').val() > data.child('publishedAt').val()))) || (data.exists() && (data.child('owner').val() === auth.uid || (auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)) && !newData.exists() && !newData.parent().parent().child('sharedQuizzes').child(data.child('owner').val()).child(data.child('slot').val()).child(data.child('token').val()).exists()))",
+        ".validate": "newData.hasChildren(['owner','slot','token','title','category','description','count','publishedAt','visibility','author']) && newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').exists() && newData.child('owner').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('owner').val() && newData.child('slot').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('slot').val() && newData.child('token').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('token').val() && newData.child('title').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('title').val() && newData.child('category').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('category').val() && newData.child('description').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('description').val() && newData.child('count').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('count').val() && newData.child('publishedAt').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('publishedAt').val() && newData.child('visibility').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('visibility').val() && newData.child('author').val() === newData.parent().parent().child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).child('info').child('author').val()",
         "owner": {
           ".validate": "newData.isString() && newData.val() === auth.uid"
         },
@@ -302,7 +332,8 @@
         },
         "author": {
           ".validate": "newData.isString() && newData.val() === root.child('profiles').child(auth.uid).child('nickname').val()"
-        }
+        },
+        ".read": "auth != null"
       }
     },
     "profiles": {
@@ -337,6 +368,140 @@
         },
         "prefs": {
           ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 4000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "publicProfiles": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nickname','bio','avatar'])",
+        "nickname": {
+          ".validate": "newData.isString() && newData.val() === root.child('profiles').child($uid).child('nickname').val()"
+        },
+        "bio": {
+          ".validate": "newData.isString() && newData.val().length <= 160"
+        },
+        "avatar": {
+          ".validate": "newData.isString() && (newData.val().length <= 16 || (newData.val().length <= 80000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/]+={0,2}$/)))"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "engagement": {
+      "$owner": {
+        "$slot": {
+          "$token": {
+            ".write": "auth != null && (auth.uid === $owner || (auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)) && !newData.exists() && !newData.parent().parent().parent().parent().child('shareIndex').child($owner).child($slot).exists()",
+            "stats": {
+              ".read": "auth != null && root.child('quizCatalog').child($owner+'_'+$slot).child('token').val() === $token",
+              ".write": "(auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && auth.uid !== $owner && root.child('quizCatalog').child($owner+'_'+$slot).child('token').val() === $token) && newData.exists()",
+              ".validate": "newData.hasChildren(['sum','ratings','imports']) && newData.child('sum').val() === (data.child('sum').exists() ? data.child('sum').val() : 0) + (newData.parent().child('users').child(auth.uid).child('rating').exists() ? newData.parent().child('users').child(auth.uid).child('rating').val() : 0) - (data.parent().child('users').child(auth.uid).child('rating').exists() ? data.parent().child('users').child(auth.uid).child('rating').val() : 0) && newData.child('ratings').val() === (data.child('ratings').exists() ? data.child('ratings').val() : 0) + ((newData.parent().child('users').child(auth.uid).child('rating').exists() ? newData.parent().child('users').child(auth.uid).child('rating').val() : 0) > 0 ? 1 : 0) - ((data.parent().child('users').child(auth.uid).child('rating').exists() ? data.parent().child('users').child(auth.uid).child('rating').val() : 0) > 0 ? 1 : 0) && newData.child('imports').val() === (data.child('imports').exists() ? data.child('imports').val() : 0) + ((newData.parent().child('users').child(auth.uid).child('imported').exists() ? newData.parent().child('users').child(auth.uid).child('imported').val() : false) === true ? 1 : 0) - ((data.parent().child('users').child(auth.uid).child('imported').exists() ? data.parent().child('users').child(auth.uid).child('imported').val() : false) === true ? 1 : 0) && newData.child('ratings').val() <= newData.child('imports').val() && newData.child('sum').val() >= newData.child('ratings').val() && newData.child('sum').val() <= newData.child('ratings').val()*5",
+              "sum": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000000 && newData.val() % 1 === 0"
+              },
+              "ratings": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000000 && newData.val() % 1 === 0"
+              },
+              "imports": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000000 && newData.val() % 1 === 0"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "users": {
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "(auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && auth.uid !== $owner && root.child('quizCatalog').child($owner+'_'+$slot).child('token').val() === $token) && auth.uid === $uid && newData.exists() && newData.parent().parent().child('stats').child('sum').val() === (data.parent().parent().child('stats').child('sum').exists() ? data.parent().parent().child('stats').child('sum').val() : 0) + (newData.child('rating').exists() ? newData.child('rating').val() : 0) - (data.child('rating').exists() ? data.child('rating').val() : 0) && newData.parent().parent().child('stats').child('ratings').val() === (data.parent().parent().child('stats').child('ratings').exists() ? data.parent().parent().child('stats').child('ratings').val() : 0) + ((newData.child('rating').exists() ? newData.child('rating').val() : 0) > 0 ? 1 : 0) - ((data.child('rating').exists() ? data.child('rating').val() : 0) > 0 ? 1 : 0) && newData.parent().parent().child('stats').child('imports').val() === (data.parent().parent().child('stats').child('imports').exists() ? data.parent().parent().child('stats').child('imports').val() : 0) + ((newData.child('imported').exists() ? newData.child('imported').val() : false) === true ? 1 : 0) - ((data.child('imported').exists() ? data.child('imported').val() : false) === true ? 1 : 0)",
+                ".validate": "newData.hasChildren(['rating','imported']) && (newData.child('rating').val() === 0 || newData.child('imported').val() === true) && (!data.child('imported').exists() || data.child('imported').val() !== true || newData.child('imported').val() === true)",
+                "rating": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0"
+                },
+                "imported": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "communityFavorites": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length <= 20000"
+      }
+    },
+    "abuseReports": {
+      ".read": "(auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true) && query.orderByChild === 'createdAt' && query.limitToLast !== null && query.limitToLast <= 50",
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$report": {
+        ".read": "(auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true)",
+        ".write": "((auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true) && !newData.exists()) || (auth != null && auth.token.email_verified === true && root.child('profiles').child(auth.uid).child('nickname').exists() && !data.exists() && newData.exists() && newData.child('reporter').val() === auth.uid && $report === newData.child('owner').val()+'_'+newData.child('slot').val()+'_'+newData.child('token').val()+'_'+auth.uid && root.child('sharedQuizzes').child(newData.child('owner').val()).child(newData.child('slot').val()).child(newData.child('token').val()).exists())",
+        ".validate": "newData.hasChildren(['owner','slot','token','reporter','reason','note','createdAt'])",
+        "owner": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,128}$/)"
+        },
+        "slot": {
+          ".validate": "newData.isString() && newData.val().matches(/^s[0-9]$/)"
+        },
+        "token": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
+        },
+        "reporter": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "reason": {
+          ".validate": "newData.val() === 'Contenuto inappropriato' || newData.val() === 'Contenuto ingannevole' || newData.val() === 'Violazione dei diritti' || newData.val() === 'Spam' || newData.val() === 'Altro'"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() >= now - 60000 && newData.val() <= now + 10000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "roomDirectory": {
+      ".read": "(auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true) && query.orderByChild === 'createdAt' && query.limitToLast !== null && query.limitToLast <= 50",
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$pin": {
+        ".write": "auth != null && $pin.matches(/^[0-9]{6}$/) && ((newData.exists() && root.child('rooms').child($pin).child('meta/owner').val() === auth.uid && newData.child('owner').val() === auth.uid && newData.child('createdAt').val() === root.child('rooms').child($pin).child('meta/createdAt').val() && newData.child('title').val() === root.child('rooms').child($pin).child('meta/title').val()) || (!newData.exists() && (data.child('owner').val() === auth.uid || (auth != null && auth.token.email_verified === true && root.child('admins').child(auth.uid).val() === true))))",
+        ".validate": "newData.hasChildren(['owner','createdAt','title'])",
+        "owner": {
+          ".validate": "newData.isString()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
         },
         "$other": {
           ".validate": false

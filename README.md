@@ -1,4 +1,4 @@
-# QuizBattle 0.8.0 ⚡
+# QuizBattle 0.9.0 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -156,3 +156,18 @@ Corrette pubblicazione e revoca delle condivisioni: l'aggiornamento atomico usa 
 - In Configura partita e in lobby puoi scegliere l'avanzamento automatico (8 secondi dopo i risultati, sospendibile) e la classifica intermedia. Le partite restano manuali per impostazione predefinita. Il presentatore può mettere in pausa il timer delle domande normali (fino a 20 pause per turno) e riprenderlo senza penalizzare i giocatori: il tempo di risposta considera solo gli intervalli effettivamente attivi. Le clip con timer contemporaneo non offrono la pausa del turno; il contenuto prima del timer ha già il proprio controllo di riproduzione.
 - Il report di fine partita mostra corrette/totale, accuratezza e media dei tempi delle sole risposte inviate, oltre alle tre domande con minore percentuale di corrette. Il report Excel include due fogli (Giocatori, Domande). I report per turno sono privati, scritti atomicamente con il risultato e cancellati con la stanza; scaricali prima della scadenza (24 ore). Restano valide le quote Spark e il modello di fiducia del presentatore.
 - L'app controlla periodicamente `version.json` (anche al ritorno in primo piano); non ricarica mai da sola. Invita ad aggiornare quando l'editor è chiuso e non risultano modifiche cloud in attesa. La riconnessione preserva le risposte già registrate, le bozze e le impostazioni del turno; il timer prosegue normalmente salvo pausa esplicita.
+
+## Novità 0.9 — Community e moderazione
+
+Prima di usare le funzioni nuove pubblica **l'intero** `database.rules.json` nel progetto Firebase dedicato. La pagina `regole.html` del sito pubblicato permette di copiarlo con un pulsante. Le regole precedenti non autorizzano le nuove operazioni.
+
+- Profilo pubblico facoltativo: nickname, avatar (emoji o immagine ridotta), biografia; nessuna email pubblica.
+- Community: ricerca per autore, preferiti personali (fino a 50), ordinamento dei 50 quiz più recenti per importazioni o valutazione; profilo autore con fino a 10 pubblicazioni recenti. I contatori registrano al massimo una importazione per account verificato per pubblicazione; il voto è modificabile dopo l'importazione. Gli ospiti possono importare ma non incrementano i contatori.
+- Aggiorna una pubblicazione esistente preservando URL, visibilità e statistiche. Le copie già importate non cambiano automaticamente.
+- Media sui dispositivi dei giocatori: opzione disattivata per impostazione iniziale. Il partecipante deve toccare il controllo di riproduzione; il presentatore decide quando avviare il timer. Riproduzione subordinata alla disponibilità del file e alle restrizioni del browser, senza sincronizzazione al fotogramma. Usa solo materiale che hai diritto di condividere.
+- Esporta i quiz in Excel (testi, risposte, timer, punteggi, tipi e URL dei media; per conservare le immagini usa JSON). Condivisione rapida dei risultati tramite funzione di sistema o copia del testo.
+
+### Abilitare l'amministratore
+Accedi con un account verificato. In Firebase Authentication → Utenti copia il suo UID. In Realtime Database → Dati crea il nodo `admins` e, al suo interno, una chiave con l'UID esatto e valore booleano `true` (non testo). Non aggiungere utenti non fidati. Solo il proprietario del progetto può concedere questo ruolo dalla console; le regole vietano la modifica del ruolo da parte dei client. Ricarica QuizBattle e apri il pannello nel profilo/account. Il pannello permette di consultare le ultime 50 segnalazioni e pubblicazioni e le ultime 50 stanze registrate dalla 0.9, moderare con conferma e rimuovere stanze. Non è un sistema di telemetria globale e non include le stanze create prima della 0.9.
+
+Nessun servizio a pagamento, Cloud Functions o Firebase Storage è richiesto.

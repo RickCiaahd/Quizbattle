@@ -44,7 +44,7 @@ describe('Community Firebase SDK root updates',()=>{
    expect(server.update).toHaveBeenCalledTimes(1);
    const [root,changes]=server.update.mock.calls[0];
    expect(root.key).toBeNull();expect(root.parent).toBeNull();
-   expect(changes).toEqual({['sharedQuizzes/owner123/s0/'+info.token]:null,'shareIndex/owner123/s0':null,...(visibility==='public'?{'quizCatalog/owner123_s0':null}:{})});
+   expect(changes).toEqual({['sharedQuizzes/owner123/s0/'+info.token]:null,'shareIndex/owner123/s0':null,['engagement/owner123/s0/'+info.token]:null,...(visibility==='public'?{'quizCatalog/owner123_s0':null}:{})});
   });
  }
 });

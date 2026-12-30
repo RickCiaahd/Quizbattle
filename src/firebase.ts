@@ -1,3 +1,4 @@
+import {type PublicProfile,type Engagement,type Interaction,type ReportReason,type AbuseReport,type RoomDirectoryEntry,normalizeProfile,EMPTY_STATS,EMPTY_INTERACTION,shareIdentity,nextEngagement,parseFavorites,REPORT_REASONS} from './social';
 import {activeElapsed,remainingMs,resumeWindow,resolveFlow,type FlowSettings} from './flow';
 import {buildRoundReport,type RoundReport} from './report';
 import {mediaBeforeTimer} from './questionMedia';
@@ -6,7 +7,7 @@ import {type ShareKey,type ShareInfo,type Visibility,CATALOG_LIMIT,createToken,n
 import {type TeamSettings,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
 import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator,onIdTokenChanged,linkWithCredential,EmailAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,type Auth,type User} from 'firebase/auth';
-import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,query,orderByChild,limitToLast,type Database} from 'firebase/database';
+import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,query,orderByChild,limitToLast,equalTo,type Database} from 'firebase/database';
 import {type Room,type Quiz,type Player,type Submission,type Standing,type ScoringSettings,type AnswerInput,type ShuffleSettings,createShuffleSettings,resolveShuffle,matchQuiz,isWritten,answerText,DEFAULT_SCORING,resolveScoring,gradeAnswer,summarizeRound,publicQuestion} from './model';
 let db:Database,auth:Auth,uid='',offset=0;
 export const now=()=>Date.now()+offset;
@@ -26,7 +27,7 @@ export function watchCloud(id:string,fn:(v:CloudData|null)=>void,err:(e:Error)=>
 export async function writeCloud(id:string,expected:number,data:CloudData){if(uid!==id)throw Error('Account cambiato.');const path=ref(db,'cloudLibraries/'+id);await get(path);const result=await runTransaction(path,current=>(current?.revision??0)===expected?data:undefined,{applyLocally:false});if(!result.committed)throw Error('La libreria è stata modificata su un altro dispositivo.');}
 export const listen=<T>(path:string,fn:(v:T|null)=>void,err:(e:Error)=>void)=>onValue(ref(db,path),s=>fn(s.val()),err);
 async function requireRules03(){try{await get(ref(db,'capabilities/typedAnswers'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.3 per utilizzare questa funzionalità.');throw e;}}
-export async function createRoom(quiz:Quiz,mode:Room['mode'],options?:{scoring:ScoringSettings;shuffle:ShuffleSettings;teams?:TeamSettings;flow?:FlowSettings}){if(options?.flow){try{await get(ref(db,'capabilities/flow08'))}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.8 per avviare le nuove partite.');throw e;}}if(quiz.questions.some(isWritten))await requireRules03();if(quiz.questions.some(q=>mediaBeforeTimer(q.media))){try{await get(ref(db,'capabilities/media'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.7 per usare la riproduzione prima del timer.');throw e;}}if(mode==='team'&&options?.teams){try{await get(ref(db,'capabilities/advancedTeams'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Per le squadre avanzate pubblica le regole Firebase 0.4.');throw e;}}for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),...(options?.flow?{flow:resolveFlow(options.flow)}:{}),scoring:resolveScoring(options?.scoring??DEFAULT_SCORING),shuffle:{...createShuffleSettings(),questions:options?.shuffle.questions??false,answers:options?.shuffle.answers??false},...(mode==='team'&&options?.teams?{teamSettings:validateTeams(options.teams)}:{})};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed)return pin;}throw Error('Impossibile creare un PIN. Riprova.');}
+export async function createRoom(quiz:Quiz,mode:Room['mode'],options?:{scoring:ScoringSettings;shuffle:ShuffleSettings;teams?:TeamSettings;flow?:FlowSettings}){if(options?.flow){try{await get(ref(db,'capabilities/flow08'));await requireSocial()}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.8 per avviare le nuove partite.');throw e;}}if(quiz.questions.some(isWritten))await requireRules03();if(quiz.questions.some(q=>mediaBeforeTimer(q.media))){try{await get(ref(db,'capabilities/media'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.7 per usare la riproduzione prima del timer.');throw e;}}if(mode==='team'&&options?.teams){try{await get(ref(db,'capabilities/advancedTeams'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Per le squadre avanzate pubblica le regole Firebase 0.4.');throw e;}}for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),...(options?.flow?{flow:resolveFlow(options.flow)}:{}),scoring:resolveScoring(options?.scoring??DEFAULT_SCORING),shuffle:{...createShuffleSettings(),questions:options?.shuffle.questions??false,answers:options?.shuffle.answers??false},...(mode==='team'&&options?.teams?{teamSettings:validateTeams(options.teams)}:{})};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed){if(options?.flow){try{await set(ref(db,'roomDirectory/'+pin),{owner:room.owner,createdAt:room.createdAt,title:room.title})}catch(e){await set(ref(db,'rooms/'+pin),null).catch(()=>{});throw e}}return pin;}}throw Error('Impossibile creare un PIN. Riprova.');}
 export async function kickPlayer(pin:string,playerId:string){await requireRules03();await update(ref(db,'rooms/'+pin),{['players/'+playerId]:null,['kicked/'+playerId]:true});}
 export async function join(pin:string,player:Player){await set(ref(db,'rooms/'+pin+'/players/'+uid),player);}
 export async function submit(pin:string,index:number,answer:AnswerInput){await set(ref(db,'rooms/'+pin+'/submissions/'+index+'/'+uid),{...(typeof answer==='string'?{text:answer}:{choices:answer}),at:serverTimestamp()});}
@@ -67,12 +68,12 @@ async function startRoundOne(pin:string,original:Quiz){
   const shuffle=resolveShuffle(current.shuffle);
   const q=matchQuiz(original,shuffle).questions[0];
   const start=Math.round(now());
-  return {...current,shuffle,...roundFields(q,0,current.scoring,start)};
+  return {...current,shuffle,...roundFields(q,0,current.scoring,start,current.flow)};
  },{applyLocally:false});
  if(!result.committed)throw Error('La partita è già iniziata o non è più disponibile.');
 }
-function roundFields(q:Quiz['questions'][number],index:number,settings:ScoringSettings|undefined,start:number){const before=mediaBeforeTimer(q.media);return {phase:before?'media':'question',index,question:publicQuestion(q,settings),startedAt:before?null:start,deadline:before?null:start+q.seconds*1000,correct:null,solution:null,stats:null,pausedAt:null,pauses:null,revealAt:null};}
-export async function startQuestion(pin:string,quiz:Quiz,index:number,settings?:ScoringSettings){await update(ref(db,'rooms/'+pin+'/meta'),roundFields(quiz.questions[index],index,settings,Math.round(now())));}
+function roundFields(q:Quiz['questions'][number],index:number,settings:ScoringSettings|undefined,start:number,flow?:FlowSettings){const before=mediaBeforeTimer(q.media);return {phase:before?'media':'question',index,question:publicQuestion(q,settings),startedAt:before?null:start,deadline:before?null:start+q.seconds*1000,correct:null,solution:null,stats:null,pausedAt:null,pauses:null,revealAt:null,playerMedia:flow?.playerMedia&&q.media?q.media:null};}
+export async function startQuestion(pin:string,quiz:Quiz,index:number,settings?:ScoringSettings,flow?:FlowSettings){await update(ref(db,'rooms/'+pin+'/meta'),roundFields(quiz.questions[index],index,settings,Math.round(now()),flow));}
 export async function startMediaTimer(pin:string,index:number){const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),(current:Room|null)=>{if(!current||current.phase!=='media'||current.index!==index||!current.question)return undefined;const start=Math.round(now());return {...current,phase:'question',startedAt:start,deadline:start+current.question.seconds*1000}},{applyLocally:false});if(!result.committed)throw Error('Il timer è già iniziato o la domanda è cambiata.');}
 export async function reveal(pin:string,room:Room,quiz:Quiz,players:Record<string,Player>){if(room.phase==='question')await update(ref(db,'rooms/'+pin+'/meta'),{phase:'grading'});const data=(await get(ref(db,'rooms/'+pin+'/submissions/'+room.index))).val() as Record<string,Submission>|null;const board:Record<string,Standing>={};const q=quiz.questions[room.index];for(const [id,p] of Object.entries(players)){const submission=data?.[id];const adjusted=submission?{...submission,at:room.startedAt!+activeElapsed(submission.at,room.startedAt!,room.pauses)}:undefined;const graded=gradeAnswer(q,adjusted,room.startedAt!,room.board?.[id]?.streak??0,room.scoring);board[id]={id,...p,score:(room.board?.[id]?.score||0)+graded.gain,...graded};}const result={phase:'reveal',correct:isWritten(q)?null:q.correct,solution:isWritten(q)?answerText(q):null,board,stats:summarizeRound(q,players,data||{},room.startedAt!)};if(room.flow){const report=JSON.stringify(buildRoundReport(q,room,players,data||{}));await update(ref(db,'rooms/'+pin),{...Object.fromEntries(Object.entries({...result,revealAt:Math.round(now())}).map(([k,v])=>['meta/'+k,v])),['roundReports/'+room.index]:report});}else await update(ref(db,'rooms/'+pin+'/meta'),result);}
 export async function setPaused(pin:string,index:number,pause:boolean){
@@ -91,7 +92,7 @@ export async function readReports(pin:string):Promise<RoundReport[]>{
 }
 export async function finish(pin:string){await update(ref(db,'rooms/'+pin+'/meta'),{phase:'finished'});}
 export async function readRoom(pin:string):Promise<Room|null>{return (await get(ref(db,'rooms/'+pin+'/meta'))).val() as Room|null;}
-export async function deleteRoom(pin:string){await set(ref(db,'rooms/'+pin),null);}
+export async function deleteRoom(pin:string){await set(ref(db,'rooms/'+pin),null);try{await set(ref(db,'roomDirectory/'+pin),null)}catch{}}
 
 async function requireSharing(){try{await get(ref(db,'capabilities/community'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Per la community pubblica le regole Firebase 0.5.');throw e;}}
 export async function listShares(){await requireSharing();return sortedShares((await get(ref(db,'shareIndex/'+uid))).val());}
@@ -123,5 +124,69 @@ export async function revokeShare(info:ShareInfo){
  if(!existing||existing.token!==info.token)throw Error('La condivisione è già cambiata. Aggiorna la lista.');
  const updates:Record<string,unknown>={['sharedQuizzes/'+uid+'/'+info.slot+'/'+info.token]:null,['shareIndex/'+uid+'/'+info.slot]:null};
  if(info.visibility==='public')updates['quizCatalog/'+uid+'_'+info.slot]=null;
+ try{await requireSocial();updates['engagement/'+shareIdentity(info)]=null}catch{}
  await update(ref(db),updates);
+}
+
+export async function requireSocial(){try{await get(ref(db,'capabilities/social09'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.9 per le nuove funzionalità.');throw e;}}
+export async function readPublicProfile(id:string):Promise<PublicProfile|null>{return (await get(ref(db,'publicProfiles/'+id))).val()}
+export async function savePublicProfile(profile:PublicProfile){await requireSocial();await set(ref(db,'publicProfiles/'+uid),normalizeProfile(profile))}
+export async function removePublicProfile(){await set(ref(db,'publicProfiles/'+uid),null)}
+export async function listAuthor(id:string){return sortedShares((await get(query(ref(db,'quizCatalog'),orderByChild('owner'),equalTo(id),limitToLast(10)))).val())}
+export async function statsFor(key:ShareKey):Promise<Engagement>{return (await get(ref(db,'engagement/'+shareIdentity(key)+'/stats'))).val()??EMPTY_STATS}
+export async function readInteraction(key:ShareKey):Promise<Interaction>{return (await get(ref(db,'engagement/'+shareIdentity(key)+'/users/'+uid))).val()??EMPTY_INTERACTION}
+export async function changeInteraction(key:ShareKey,patch:Partial<Interaction>){
+ await requireSocial();const me=uid;if(!auth.currentUser?.emailVerified||me===key.owner)return;
+ const path='engagement/'+shareIdentity(key);
+ for(let i=0;i<5;i++){
+  if(me!==uid)throw Error('Account cambiato.');
+  const [stats,old]=await Promise.all([statsFor(key),readInteraction(key)]);
+  const next={...old,...patch,imported:old.imported||patch.imported===true};
+  if(next.rating===old.rating&&next.imported===old.imported)return;
+  const result=nextEngagement(stats,old,next);
+  try{await update(ref(db,path),{stats:result,['users/'+me]:next});return;}catch(e){if(!/permission[_ -]denied/i.test(String((e as Error).message))||i===4)throw e;await new Promise(r=>setTimeout(r,50*(i+1)))}
+ }
+}
+export async function getCommunityFavorites(){return parseFavorites((await get(ref(db,'communityFavorites/'+uid))).val())}
+export async function toggleCommunityFavorite(key:ShareKey){
+ const path=ref(db,'communityFavorites/'+uid);const id=shareIdentity(key);
+ const result=await runTransaction(path,current=>{const values=parseFavorites(current);const exists=values.some(k=>shareIdentity(k)===id);if(!exists&&values.length>=50)return undefined;return JSON.stringify(exists?values.filter(k=>shareIdentity(k)!==id):[...values,{owner:key.owner,slot:key.slot,token:key.token}])},{applyLocally:false});
+ if(!result.committed)throw Error('Limite di 50 preferiti raggiunto.');return parseFavorites(result.snapshot.val())
+}
+export async function favoriteCatalog(keys:ShareKey[]){const result=await Promise.all(keys.map(async k=>{const info=(await get(ref(db,'quizCatalog/'+k.owner+'_'+k.slot))).val() as ShareInfo|null;return info?.token===k.token?info:null}));return result.filter((x):x is ShareInfo=>!!x)}
+export async function replaceShare(quiz:Quiz,info:ShareInfo,description:string){
+ await requireSocial();if(info.owner!==uid||!isShareKey(info))throw Error('Non puoi aggiornare questa condivisione.');
+ const current=(await get(ref(db,'shareIndex/'+uid+'/'+info.slot))).val() as ShareInfo|null;
+ if(!current||current.token!==info.token||current.publishedAt!==info.publishedAt)throw Error('Condivisione cambiata: aggiorna la lista.');
+ const key={owner:info.owner,slot:info.slot,token:info.token};
+ const {info:next,json}=prepareShare(quiz,current.visibility,description,key,Math.max(now(),current.publishedAt+1));next.author=await readNickname(uid);
+ const patch:Record<string,unknown>={['sharedQuizzes/'+shareIdentity(key)]:{info:next,quiz:json},['shareIndex/'+uid+'/'+info.slot]:next};
+ if(current.visibility==='public')patch['quizCatalog/'+uid+'_'+info.slot]=next;
+ await update(ref(db),patch);return next;
+}
+export async function sendReport(key:ShareKey,reason:ReportReason,note:string){
+ await requireSocial();if(!REPORT_REASONS.includes(reason)||note.length>200)throw Error('Motivo non valido.');
+ const id=key.owner+'_'+key.slot+'_'+key.token+'_'+uid;
+ await set(ref(db,'abuseReports/'+id),{owner:key.owner,slot:key.slot,token:key.token,reporter:uid,reason,note:note.trim(),createdAt:serverTimestamp()});
+}
+export async function isAdmin(){return (await get(ref(db,'admins/'+uid))).val()===true}
+export async function adminReports(){return ((await get(query(ref(db,'abuseReports'),orderByChild('createdAt'),limitToLast(50)))).val()??{}) as Record<string,AbuseReport>}
+export async function adminDismiss(id:string){await set(ref(db,'abuseReports/'+id),null)}
+export async function adminRevoke(key:ShareKey){
+ if(!await isAdmin())throw Error('Accesso riservato.');
+ const current=(await get(ref(db,'shareIndex/'+key.owner+'/'+key.slot))).val() as ShareInfo|null;
+ if(!current||current.token!==key.token)throw Error('La condivisione non è più attiva.');
+ const patch:Record<string,unknown>={['sharedQuizzes/'+shareIdentity(key)]:null,['shareIndex/'+key.owner+'/'+key.slot]:null,['engagement/'+shareIdentity(key)]:null};
+ if(current.visibility==='public')patch['quizCatalog/'+key.owner+'_'+key.slot]=null;
+ await update(ref(db),patch);
+}
+export async function adminRooms(){return ((await get(query(ref(db,'roomDirectory'),orderByChild('createdAt'),limitToLast(50)))).val()??{}) as Record<string,RoomDirectoryEntry>}
+export async function adminDeleteRoom(pin:string,createdAt:number){
+ if(!await isAdmin())throw Error('Accesso riservato.');
+ const directory=(await adminRooms())[pin];if(!directory||directory.createdAt!==createdAt)throw Error('Stanza cambiata: aggiorna.');
+ let current:Room|null=null;try{current=await readRoom(pin)}catch(e){if(!/permission[_ -]denied/i.test(String((e as Error).message)))throw e}
+ if(current&&current.createdAt!==createdAt)throw Error('Il PIN è stato riutilizzato: aggiorna.');
+ // An expired room may have unreadable metadata; do not delete a newer room.
+ if(!current&&createdAt>Date.now()-86400000){await set(ref(db,'roomDirectory/'+pin),null);return;}
+ await update(ref(db),{['rooms/'+pin]:null,['roomDirectory/'+pin]:null});
 }

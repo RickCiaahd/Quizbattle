@@ -26,7 +26,7 @@ export async function importExcel(file:File):Promise<Quiz>{
  let header=0,col=0;for(const [n,row] of rows){if(header)break;for(const [c,cell] of row){if(/^(question|domanda)(\s|$|[-(])/i.test(cell.trim())&&/answer|risposta/i.test(row.get(c+1)||'')){header=n;col=c;break;}}}
  if(!header)throw Error('Intestazione Excel non riconosciuta. Usa il modello QuizBattle o Kahoot.');
  const fields=new Map<string,number>();for(const [c,v] of rows.get(header)??[])fields.set(v.trim().toLowerCase(),c);
- const questions:Question[]=[];for(const [n,row] of rows){if(n<=header)continue;const value=(c:number)=>(row.get(c)||'').trim();const cell=(name:string)=>value(fields.get(name)??-1);const text=value(col);if(!text)continue;
+ let quizTitle='',quizCategory='';const questions:Question[]=[];for(const [n,row] of rows){if(n<=header)continue;const value=(c:number)=>(row.get(c)||'').trim();const cell=(name:string)=>value(fields.get(name)??-1);const text=value(col);if(!text)continue;if(!quizTitle)quizTitle=cell('titolo quiz');if(!quizCategory)quizCategory=cell('categoria quiz');
   try{
    const kind=(cell('tipo domanda').toLowerCase()||'choice') as QuestionKind;
    if(!['choice','truefalse','text','number'].includes(kind))throw Error('Tipo domanda non valido');
@@ -36,12 +36,12 @@ export async function importExcel(file:File):Promise<Quiz>{
    const correct=kind==='text'||kind==='number'?[]:tokens.map(t=>{const idx=Number(t)-1;if(!Number.isInteger(idx)||idx<0||idx>3||(kind==='truefalse'?idx>1:!original[idx]))throw Error('Risposta corretta non valida');return kind==='truefalse'?idx:original.slice(0,idx).filter(Boolean).length;});
    const seconds=Number(value(col+5)),points=cell('moltiplicatore')?Number(cell('moltiplicatore')) as 1|2:undefined;
    const q:Question={id:crypto.randomUUID(),text,options,correct,seconds,...(kind==='choice'?{}:{kind}),...(points===undefined?{}:{points})};
-   if(kind==='text')q.accepted=cell('risposte accettate').split('|').map(x=>x.trim()).filter(Boolean);
+   if(kind==='text'){const json=cell('varianti json');q.accepted=json?JSON.parse(json):cell('risposte accettate').split('|').map(x=>x.trim()).filter(Boolean);}
    if(kind==='number'){q.target=parseNumber(cell('numero corretto'));q.tolerance=cell('tolleranza')?parseNumber(cell('tolleranza')):0;if(q.tolerance===undefined)throw Error('Tolleranza non valida');}
    const url=cell('url media'),mediaKind=cell('tipo media'),start=cell('inizio media (s)'),end=cell('fine media (s)'),timing=cell('timer media');
    if(url||mediaKind||start||end||timing){if(!url||!mediaKind||!end)throw Error('Media: tipo, URL e fine obbligatori');q.media=normalizeMedia({kind:mediaKind.toLowerCase(),url,start:start?Number(start):0,end:Number(end),timing:(timing||'after').toLowerCase()});}
    questions.push(q);
   }catch(e){throw Error('Riga '+n+': '+(e as Error).message);}
  }
- return validateQuiz({id:crypto.randomUUID(),title:file.name.replace(/\.xlsx$/i,'').replaceAll('_',' ').slice(0,100),questions});
+ return validateQuiz({id:crypto.randomUUID(),title:quizTitle||file.name.replace(/\.xlsx$/i,'').replaceAll('_',' ').slice(0,100),...(quizCategory?{category:quizCategory}:{}),questions});
 }

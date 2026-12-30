@@ -1,9 +1,9 @@
 import React,{useId,useRef,useState} from 'react';
 
-type Props={title:string;onEdit:()=>void;onDuplicate:()=>void;onShare:()=>void;onExport:()=>void;onDelete:()=>void};
+type Props={title:string;onEdit:()=>void;onDuplicate:()=>void;onShare:()=>void;onExport:()=>void;onExportExcel:()=>void;onDelete:()=>void};
 
 /** Native modal: actions stay above fixed navigation and scroll on short screens. */
-export function QuizActionDialog({title,onEdit,onDuplicate,onShare,onExport,onDelete}:Props){
+export function QuizActionDialog({title,onEdit,onDuplicate,onShare,onExport,onExportExcel,onDelete}:Props){
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null);
  const heading=useId();
  const [open,Open]=useState(false),[confirmDelete,ConfirmDelete]=useState(false);
@@ -19,7 +19,7 @@ export function QuizActionDialog({title,onEdit,onDuplicate,onShare,onExport,onDe
    <button className="ghost" type="button" onClick={()=>run(onEdit)}>Modifica</button>
    <button className="ghost" type="button" onClick={()=>run(onDuplicate)}>Duplica</button>
    <button className="ghost" type="button" onClick={()=>run(onShare)}>Condividi</button>
-   <button className="ghost" type="button" onClick={()=>run(onExport)}>Esporta JSON</button>
+   <button className="ghost" type="button" onClick={()=>run(onExport)}>Esporta JSON</button><button className="ghost" type="button" onClick={()=>run(onExportExcel)}>Esporta Excel</button>
    <button className="ghost danger-action" type="button" onClick={()=>ConfirmDelete(true)}>Elimina</button>
   </div>}
  </dialog>
