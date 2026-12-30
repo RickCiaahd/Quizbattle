@@ -1,3 +1,4 @@
+import {type TeamSettings,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
 import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
 import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,type Database} from 'firebase/database';
@@ -7,7 +8,7 @@ export const now=()=>Date.now()+offset;
 export async function connect(){const r=await fetch(import.meta.env.BASE_URL+'firebase-config.json',{cache:'no-store'});const emulator=import.meta.env.DEV&&import.meta.env.VITE_EMULATOR==='true';const c=emulator?{apiKey:'demo',projectId:'demo-quizbattle',databaseURL:'https://demo-quizbattle-default-rtdb.firebaseio.com',appId:'demo'}:await r.json() as FirebaseOptions;if(!c.apiKey||!c.databaseURL||!c.projectId)throw Error('Firebase non configurato. La modalità allenamento è comunque disponibile.');const app=initializeApp(c);const auth=getAuth(app);if(emulator)connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});await setPersistence(auth,browserLocalPersistence);await auth.authStateReady();uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;db=getDatabase(app);if(emulator)connectDatabaseEmulator(db,'127.0.0.1',9000);onValue(ref(db,'.info/serverTimeOffset'),s=>offset=Number(s.val())||0);return uid;}
 export const listen=<T>(path:string,fn:(v:T|null)=>void,err:(e:Error)=>void)=>onValue(ref(db,path),s=>fn(s.val()),err);
 async function requireRules03(){try{await get(ref(db,'capabilities/typedAnswers'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.3 per utilizzare questa funzionalità.');throw e;}}
-export async function createRoom(quiz:Quiz,mode:Room['mode']){if(quiz.questions.some(isWritten))await requireRules03();for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),scoring:{...DEFAULT_SCORING},shuffle:createShuffleSettings()};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed)return pin;}throw Error('Impossibile creare un PIN. Riprova.');}
+export async function createRoom(quiz:Quiz,mode:Room['mode'],options?:{scoring:ScoringSettings;shuffle:ShuffleSettings;teams?:TeamSettings}){if(quiz.questions.some(isWritten))await requireRules03();if(mode==='team'&&options?.teams){try{await get(ref(db,'capabilities/advancedTeams'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Per le squadre avanzate pubblica le regole Firebase 0.4.');throw e;}}for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),scoring:resolveScoring(options?.scoring??DEFAULT_SCORING),shuffle:{...createShuffleSettings(),questions:options?.shuffle.questions??false,answers:options?.shuffle.answers??false},...(mode==='team'&&options?.teams?{teamSettings:validateTeams(options.teams)}:{})};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed)return pin;}throw Error('Impossibile creare un PIN. Riprova.');}
 export async function kickPlayer(pin:string,playerId:string){await requireRules03();await update(ref(db,'rooms/'+pin),{['players/'+playerId]:null,['kicked/'+playerId]:true});}
 export async function join(pin:string,player:Player){await set(ref(db,'rooms/'+pin+'/players/'+uid),player);}
 export async function submit(pin:string,index:number,answer:AnswerInput){await set(ref(db,'rooms/'+pin+'/submissions/'+index+'/'+uid),{...(typeof answer==='string'?{text:answer}:{choices:answer}),at:serverTimestamp()});}
@@ -20,7 +21,25 @@ export async function updateShuffle(pin:string,patch:Partial<Pick<ShuffleSetting
  },{applyLocally:false});
  if(!result.committed)throw Error('Il mescolamento si può modificare solo prima di iniziare.');
 }
-export async function startMatch(pin:string,original:Quiz){
+export async function assignTeams(pin:string,assignments:Record<string,string>){
+ if(!Object.keys(assignments).length)return;
+ await update(ref(db,'rooms/'+pin),Object.fromEntries(Object.entries(assignments).map(([id,team])=>['players/'+id+'/team',team])));
+}
+export async function startMatch(pin:string,original:Quiz,teamSettings?:TeamSettings){
+ if(teamSettings){
+  await update(ref(db,'rooms/'+pin+'/meta'),{joinClosed:true});
+  try{
+   const players=(await get(ref(db,'rooms/'+pin+'/players'))).val() as Record<string,Player>|null;
+   if(!players||!Object.keys(players).length)throw Error('Nessun giocatore presente.');
+   if(teamSettings.assignment==='random')await assignTeams(pin,balancedAssignments(players,teamSettings));
+   else if(Object.values(players).some(p=>!teamSettings.teams[p.team]||p.team===PENDING_TEAM))throw Error('Assegna tutti i giocatori a una squadra prima di iniziare.');
+   await startRoundOne(pin,original);
+  }catch(e){await update(ref(db,'rooms/'+pin+'/meta'),{joinClosed:false}).catch(()=>{});throw e;}
+  return;
+ }
+ await startRoundOne(pin,original);
+}
+async function startRoundOne(pin:string,original:Quiz){
  const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),(current:Room|null)=>{
   if(!current||current.phase!=='lobby')return undefined;
   const shuffle=resolveShuffle(current.shuffle);

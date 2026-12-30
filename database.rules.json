@@ -8,7 +8,7 @@
         "meta": {
           ".read": "auth != null && (!data.exists() || data.child('createdAt').val() > now - 86400000)",
           ".write": "auth != null && $pin.matches(/^[0-9]{6}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid) || (data.child('owner').val() === auth.uid && newData.child('owner').val() === auth.uid))",
-          ".validate": "newData.hasChildren(['owner','title','mode','phase','index','total','createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && (newData.child('mode').val() === 'solo' || newData.child('mode').val() === 'team') && newData.child('total').isNumber() && newData.child('total').val() >= 1 && newData.child('total').val() <= 100 && newData.child('index').isNumber() && newData.child('createdAt').isNumber() && ((!data.exists() && newData.child('phase').val() === 'lobby' && newData.child('createdAt').val() <= now + 10000 && newData.child('createdAt').val() >= now - 10000) || (data.exists() && newData.child('createdAt').val() === data.child('createdAt').val())) && (newData.child('phase').val() === 'lobby' || newData.child('phase').val() === 'question' || newData.child('phase').val() === 'grading' || newData.child('phase').val() === 'reveal' || newData.child('phase').val() === 'finished') && ((newData.child('phase').val() !== 'question' && newData.child('phase').val() !== 'grading') || (!newData.child('correct').exists() && !newData.child('solution').exists() && newData.hasChildren(['question','startedAt','deadline'])))",
+          ".validate": "newData.hasChildren(['owner','title','mode','phase','index','total','createdAt']) && newData.child('title').isString() && newData.child('title').val().length <= 100 && (newData.child('mode').val() === 'solo' || newData.child('mode').val() === 'team') && newData.child('total').isNumber() && newData.child('total').val() >= 1 && newData.child('total').val() <= 100 && newData.child('index').isNumber() && newData.child('createdAt').isNumber() && ((!data.exists() && newData.child('phase').val() === 'lobby' && newData.child('createdAt').val() <= now + 10000 && newData.child('createdAt').val() >= now - 10000) || (data.exists() && newData.child('createdAt').val() === data.child('createdAt').val())) && (newData.child('phase').val() === 'lobby' || newData.child('phase').val() === 'question' || newData.child('phase').val() === 'grading' || newData.child('phase').val() === 'reveal' || newData.child('phase').val() === 'finished') && ((newData.child('phase').val() !== 'question' && newData.child('phase').val() !== 'grading') || (!newData.child('correct').exists() && !newData.child('solution').exists() && newData.hasChildren(['question','startedAt','deadline']))) && (!newData.child('teamSettings').exists() || newData.child('mode').val() === 'team') && (!data.exists() || (newData.child('mode').val() === data.child('mode').val()))",
           "question": {
             ".validate": "!newData.child('correct').exists() && !newData.child('accepted').exists() && !newData.child('target').exists() && !newData.child('tolerance').exists() && (!newData.child('kind').exists() || newData.child('kind').val() === 'choice' || newData.child('kind').val() === 'truefalse' || newData.child('kind').val() === 'text' || newData.child('kind').val() === 'number')",
             "image": {
@@ -19,18 +19,47 @@
                 ".validate": "$option.matches(/^[0-3]$/) && newData.isString() && newData.val().length <= 80000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/]+={0,2}$/)"
               }
             }
+          },
+          "teamSettings": {
+            ".validate": "newData.hasChildren(['teams','assignment','aggregation']) && (newData.child('assignment').val() === 'free' || newData.child('assignment').val() === 'manual' || newData.child('assignment').val() === 'random') && (newData.child('aggregation').val() === 'sum' || newData.child('aggregation').val() === 'average') && newData.child('teams/t1').exists() && newData.child('teams/t2').exists()",
+            "teams": {
+              "$team": {
+                ".validate": "$team.matches(/^t[1-8]$/) && newData.hasChildren(['name','color'])",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+                },
+                "color": {
+                  ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "assignment": {
+              ".validate": true
+            },
+            "aggregation": {
+              ".validate": true
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "joinClosed": {
+            ".validate": "newData.isBoolean()"
           }
         },
         "players": {
           ".read": "auth != null && root.child('rooms/'+$pin+'/meta').exists() && root.child('rooms/'+$pin+'/meta/createdAt').val() > now - 86400000",
           "$uid": {
-            ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms/'+$pin+'/meta/phase').val() === 'lobby' && root.child('rooms/'+$pin+'/meta/createdAt').val() > now - 86400000 && !root.child('rooms/'+$pin+'/kicked/'+$uid).exists()) || (auth != null && root.child('rooms/'+$pin+'/meta/owner').val() === auth.uid && root.child('rooms/'+$pin+'/meta/phase').val() === 'lobby' && data.exists() && !newData.exists())",
+            ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms/'+$pin+'/meta/phase').val() === 'lobby' && root.child('rooms/'+$pin+'/meta/createdAt').val() > now - 86400000 && root.child('rooms/'+$pin+'/meta').child('joinClosed').val() !== true && !root.child('rooms/'+$pin+'/kicked/'+$uid).exists()) || (auth != null && root.child('rooms/'+$pin+'/meta/owner').val() === auth.uid && root.child('rooms/'+$pin+'/meta/phase').val() === 'lobby' && data.exists() && !newData.exists()) || (auth != null && root.child('rooms/'+$pin+'/meta').child('owner').val() === auth.uid && root.child('rooms/'+$pin+'/meta').child('phase').val() === 'lobby' && root.child('rooms/'+$pin+'/meta').child('teamSettings').exists() && data.exists() && newData.exists() && newData.child('name').val() === data.child('name').val())",
             ".validate": "newData.hasChildren(['name','team'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
             },
             "team": {
-              ".validate": "newData.isString() && ((root.child('rooms/'+$pin+'/meta/mode').val() === 'solo' && newData.val() === '') || (root.child('rooms/'+$pin+'/meta/mode').val() === 'team' && (newData.val() === 'Aurora' || newData.val() === 'Cometa' || newData.val() === 'Orsa' || newData.val() === 'Nebula')))"
+              ".validate": "newData.isString() && ((root.child('rooms/'+$pin+'/meta/mode').val() === 'solo' && newData.val() === '') || (root.child('rooms/'+$pin+'/meta/mode').val() === 'team' && ((!root.child('rooms/'+$pin+'/meta').child('teamSettings').exists() && (newData.val() === 'Aurora' || newData.val() === 'Cometa' || newData.val() === 'Orsa' || newData.val() === 'Nebula')) || (root.child('rooms/'+$pin+'/meta').child('teamSettings').exists() && ((newData.val() === 'pending' && root.child('rooms/'+$pin+'/meta').child('teamSettings').child('assignment').val() !== 'free') || (root.child('rooms/'+$pin+'/meta').child('teamSettings').child('teams').child(newData.val()).exists() && (root.child('rooms/'+$pin+'/meta').child('teamSettings').child('assignment').val() === 'free' || auth.uid === root.child('rooms/'+$pin+'/meta').child('owner').val())))))))"
             },
             "$other": {
               ".validate": false
@@ -75,6 +104,10 @@
     },
     "capabilities": {
       "typedAnswers": {
+        ".read": "auth != null",
+        ".write": false
+      },
+      "advancedTeams": {
         ".read": "auth != null",
         ".write": false
       }

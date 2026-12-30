@@ -1,3 +1,4 @@
+import type {TeamSettings} from './teams';
 export type QuestionKind='choice'|'truefalse'|'text'|'number';
 export type Question={id:string;text:string;options:string[];correct:number[];seconds:number;points?:1|2;kind?:QuestionKind;accepted?:string[];target?:number;tolerance?:number;image?:string;optionImages?:Record<string,string>};
 export const KINDS:Record<QuestionKind,string>={choice:'Scelta multipla',truefalse:'Vero / falso',text:'Risposta testuale',number:'Risposta numerica'};
@@ -10,7 +11,7 @@ export const normalizeAnswer=(s:string)=>s.normalize('NFD').replace(/\p{Diacriti
 export function parseNumber(s:string){const value=s.trim();if(!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value))return undefined;const n=Number(value.replace(',','.'));return Number.isFinite(n)?n:undefined;}
 export function answerText(q:Question){return kindOf(q)==='text'?(q.accepted??[]).join(' / '):kindOf(q)==='number'?String(q.target).replace('.',',')+((q.tolerance??0)>0?' (± '+String(q.tolerance).replace('.',',')+')':''):'';}
 
-export type Quiz={id:string;title:string;category?:string;questions:Question[]};
+export type Quiz={id:string;title:string;category?:string;cover?:string;favorite?:boolean;updatedAt?:number;questions:Question[]};
 export type Player={name:string;team:string};
 export type Submission={choices?:number[];text?:string;at:number};
 export type AnswerInput=number[]|string;
@@ -33,7 +34,7 @@ export function resolveShuffle(settings?:Partial<ShuffleSettings>,seed=0):Shuffl
  return {questions:settings?.questions===true,answers:settings?.answers===true,seed:Number.isInteger(settings?.seed)&&settings!.seed!>=0&&settings!.seed!<=0xffffffff?settings!.seed!:seed};
 }
 export function createShuffleSettings():ShuffleSettings{return resolveShuffle(undefined,crypto.getRandomValues(new Uint32Array(1))[0]);}
-export type Room={shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
+export type Room={teamSettings?:TeamSettings;joinClosed?:boolean;shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
 export const TIMES=[5,10,20,30,60,90,120,240];
 export const TEAMS=['Aurora','Cometa','Orsa','Nebula'];
 export function isCorrect(q:Question,s:Submission|undefined){
@@ -43,12 +44,13 @@ export function isCorrect(q:Question,s:Submission|undefined){
  return !s.text&&Array.isArray(s.choices)&&s.choices.length===q.correct.length&&q.correct.every(x=>s.choices!.includes(x));
 }
 export function score(q:Question,s:Submission|undefined,start:number){if(!isCorrect(q,s)||!Number.isFinite(s!.at))return 0;return Math.round(500+500*Math.max(0,Math.min(1,1-(s!.at-start)/(q.seconds*1000))));}
-export function standings(board:Record<string,Standing>|undefined,mode:Room['mode']):Standing[]{const all=Object.values(board||{});if(mode==='solo')return all.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));const groups=new Map<string,Standing[]>();all.forEach(p=>groups.set(p.team,[...(groups.get(p.team)||[]),p]));return [...groups.entries()].map(([name,ps])=>({id:name,name,team:name,score:Math.round(ps.reduce((n,p)=>n+p.score,0)/ps.length),gain:Math.round(ps.reduce((n,p)=>n+p.gain,0)/ps.length)})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));}
+export function standings(board:Record<string,Standing>|undefined,mode:Room['mode'],teamSettings?:TeamSettings):Standing[]{const all=Object.values(board||{});if(mode==='solo')return all.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));const groups=new Map<string,Standing[]>();all.forEach(p=>groups.set(p.team,[...(groups.get(p.team)||[]),p]));return [...groups.entries()].map(([name,ps])=>({id:name,name:teamSettings?.teams[name]?.name??name,team:name,score:Math.round(ps.reduce((n,p)=>n+p.score,0)/(teamSettings?.aggregation==='sum'?1:ps.length)),gain:Math.round(ps.reduce((n,p)=>n+p.gain,0)/(teamSettings?.aggregation==='sum'?1:ps.length))})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));}
 export function validateQuiz(q:Quiz){
  if(!q||typeof q.title!=='string'||!q.title.trim()||q.title.length>100)throw Error('Titolo richiesto (max 100 caratteri).');
  if(q.category!==undefined&&(typeof q.category!=='string'||q.category.length>40))throw Error('Categoria: massimo 40 caratteri.');
  if(!Array.isArray(q.questions)||!q.questions.length||q.questions.length>100)throw Error('Inserisci da 1 a 100 domande.');
- let mediaSize=0;
+ if(q.cover!==undefined&&!isImageData(q.cover))throw Error('Copertina non valida.');
+ let mediaSize=q.cover?.length??0;
  q.questions.forEach((v,i)=>{
   const fail=()=>{throw Error('Verifica domanda '+(i+1)+': testo, risposte, soluzioni, immagini e tempo.');};
   if(!v||typeof v.text!=='string'||!v.text.trim()||v.text.length>200||!TIMES.includes(v.seconds)||(v.points!==undefined&&v.points!==1&&v.points!==2)||(v.kind!==undefined&&!Object.hasOwn(KINDS,v.kind)))fail();

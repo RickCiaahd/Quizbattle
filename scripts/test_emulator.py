@@ -71,3 +71,30 @@ try:
     print('PASS: 13 giocatori, risposte simultanee, testi e numeri, soluzione protetta, espulsione, accessi illeciti negati e pulizia stanza.')
 finally:
     ok(db(host,'DELETE',base))
+
+assert ok(db(host,'GET','capabilities/advancedTeams')) is None
+for assignment in ('free','manual','random'):
+    pin=str(random.randint(100000,999999)); base='rooms/'+pin
+    teams={'t1':{'name':'Rosso','color':'#ff0000'},'t2':{'name':'Blu','color':'#0000ff'}}
+    ok(db(host,'PUT',base+'/meta',{'owner':host[0],'title':'Squadre','mode':'team','phase':'lobby','index':-1,'total':1,'createdAt':now(),'teamSettings':{'teams':teams,'assignment':assignment,'aggregation':'average'}}))
+    try:
+        p=players[0]; p2=players[1]; late=players[2]
+        initial='t1' if assignment=='free' else 'pending'
+        denied(db(p,'PUT',base+'/players/'+p[0],{'name':'P1','team':'t9'}))
+        if assignment!='free':
+            denied(db(p,'PUT',base+'/players/'+p[0],{'name':'P1','team':'t2'}))
+        ok(db(p,'PUT',base+'/players/'+p[0],{'name':'P1','team':initial}))
+        ok(db(p2,'PUT',base+'/players/'+p2[0],{'name':'P2','team':initial}))
+        denied(db(p,'PATCH',base+'/players/'+p[0],{'team':'t2'}))
+        denied(db(host,'PATCH',base+'/players/'+p[0],{'name':'Alterato','team':'t2'}))
+        ok(db(host,'PATCH',base,{'players/'+p[0]+'/team':'t1','players/'+p2[0]+'/team':'t2'}))
+        assert ok(db(p,'GET',base+'/players/'+p2[0]+'/team'))=='t2'
+        ok(db(host,'PATCH',base+'/meta',{'joinClosed':True}))
+        denied(db(late,'PUT',base+'/players/'+late[0],{'name':'Late','team':initial}))
+        start=now()
+        ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':0,'question':{'id':'1','text':'Question?','options':['A','B'],'seconds':20},'startedAt':start,'deadline':start+20000}))
+        denied(db(host,'PATCH',base+'/players/'+p[0],{'team':'t2'}))
+        ok(db(p,'PUT',base+'/submissions/0/'+p[0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    finally:
+        ok(db(host,'DELETE',base))
+print('PASS: squadre libere, manuali e casuali; accesso, blocco ingressi e assegnazione protetti.')

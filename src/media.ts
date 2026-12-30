@@ -28,10 +28,24 @@ export function exportQuiz(quiz:Quiz){
 export async function importQuiz(file:File):Promise<Quiz>{
  if(file.size>2*1024*1024)throw Error('File JSON troppo grande (massimo 2 MB).');
  const data=JSON.parse(await file.text());if(data?.format!=='quizbattle'||data.version!==1)throw Error('Formato QuizBattle JSON non riconosciuto.');
- const q=validateQuiz(data.quiz as Quiz);
+ return sanitizeImportedQuiz(data.quiz as Quiz);
+}
+function sanitizeImportedQuiz(raw:Quiz):Quiz{
+ const q=validateQuiz(raw);
  // Rebuild only supported fields; imported IDs never overwrite a local quiz.
- return duplicateQuiz({id:'',title:q.title,category:q.category,questions:q.questions.map(v=>({
+ return duplicateQuiz({id:'',title:q.title,category:q.category,cover:q.cover,favorite:q.favorite===true,updatedAt:Date.now(),questions:q.questions.map(v=>({
   id:'',text:v.text,kind:v.kind,options:v.options,correct:v.correct,seconds:v.seconds,points:v.points,
   accepted:v.accepted,target:v.target,tolerance:v.tolerance,image:v.image,optionImages:v.optionImages
  }))},false);
+}
+
+export function exportBackup(quizzes:Quiz[]){
+ const data=JSON.stringify({format:'quizbattle-backup',version:1,quizzes});
+ const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='QuizBattle-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+export async function importBackup(file:File):Promise<Quiz[]>{
+ if(file.size>8*1024*1024)throw Error('Backup troppo grande (massimo 8 MB).');
+ const data=JSON.parse(await file.text());
+ if(data?.format!=='quizbattle-backup'||data.version!==1||!Array.isArray(data.quizzes)||data.quizzes.length>500)throw Error('Backup QuizBattle non riconosciuto.');
+ return data.quizzes.map(sanitizeImportedQuiz);
 }
