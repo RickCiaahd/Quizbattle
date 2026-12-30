@@ -12,8 +12,8 @@ def signup():
     status, result=request('POST','http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo',{'returnSecureToken':True})
     assert status==200, result
     return (result['localId'],result['idToken'])
-def db(user,method,path,body=None):
-    query=urllib.parse.urlencode({'ns':'demo-quizbattle-default-rtdb','auth':user[1]})
+def db(user,method,path,body=None,params=None):
+    query=urllib.parse.urlencode({'ns':'demo-quizbattle-default-rtdb','auth':user[1],**(params or {})})
     return request(method,'http://127.0.0.1:9000/'+path+'.json?'+query,body)
 def ok(res):
     assert res[0]==200,res
@@ -98,3 +98,53 @@ for assignment in ('free','manual','random'):
     finally:
         ok(db(host,'DELETE',base))
 print('PASS: squadre libere, manuali e casuali; accesso, blocco ingressi e assegnazione protetti.')
+
+# Community access and atomic publication.
+assert ok(db(host,'GET','capabilities/community')) is None
+import uuid
+quiz_json=json.dumps({'format':'quizbattle','version':1,'quiz':{'id':'x','title':'Example','questions':[{'id':'q','text':'Question?','options':['A','B'],'correct':[0],'seconds':20}]}})
+def shared_paths(slot,visibility):
+    token=uuid.uuid4().hex; owner=host[0]
+    info={'owner':owner,'slot':slot,'token':token,'title':'Example','category':'Test','description':'','count':1,'publishedAt':now(),'visibility':visibility}
+    payload='sharedQuizzes/'+owner+'/'+slot+'/'+token
+    index='shareIndex/'+owner+'/'+slot
+    catalog='quizCatalog/'+owner+'_'+slot
+    paths={payload:{'info':info,'quiz':quiz_json},index:info}
+    if visibility=='public': paths[catalog]=info
+    return (paths,payload,index,catalog,info)
+link,payload,index,catalog,info=shared_paths('s0','link')
+public,payload2,index2,catalog2,info2=shared_paths('s1','public')
+try:
+    denied(db(players[0],'PATCH','',link))
+    denied(db(host,'PUT',catalog2,info2))
+    denied(db(host,'PUT',index,info))
+    denied(db(host,'PUT',payload,link[payload]))
+    ok(db(host,'PATCH','',link))
+    ok(db(host,'PATCH','',public))
+    assert ok(db(players[0],'GET',payload))['quiz']==quiz_json
+    assert ok(db(players[0],'GET',payload2))['info']['title']=='Example'
+    denied(db(players[0],'GET','sharedQuizzes'))
+    denied(db(players[0],'GET','sharedQuizzes/'+host[0]+'/s0'))
+    denied(db(players[0],'GET','shareIndex/'+host[0]))
+    denied(db(players[0],'GET','quizCatalog'))
+    denied(db(players[0],'GET','quizCatalog',params={'orderBy':'"publishedAt"','limitToLast':51}))
+    found=ok(db(players[0],'GET','quizCatalog',params={'orderBy':'"publishedAt"','limitToLast':50}))
+    assert found and catalog2.split('/')[-1] in found and catalog.split('/')[-1] not in found
+    assert 'quiz' not in found[catalog2.split('/')[-1]]
+    denied(db(players[0],'DELETE',payload))
+    denied(db(host,'DELETE',payload))
+    denied(db(host,'DELETE',index))
+    denied(db(host,'DELETE',catalog2))
+    denied(db(host,'PATCH',payload,{'quiz':'changed'}))
+    extra,*_=shared_paths('s0','link')
+    denied(db(host,'PATCH','',extra))
+    overflow,*_=shared_paths('s10','link')
+    denied(db(host,'PATCH','',overflow))
+    ok(db(host,'PATCH','',{payload:None,index:None}))
+    assert ok(db(players[0],'GET',payload)) is None
+    ok(db(host,'PATCH','',{payload2:None,index2:None,catalog2:None}))
+    assert ok(db(players[0],'GET','quizCatalog',params={'orderBy':'"publishedAt"','limitToLast':50})) is None
+    print('PASS: condivisione via link, catalogo pubblico limitato, accessi e revoca protetti.')
+finally:
+    for paths in (link,public):
+        db(host,'PATCH','',{path:None for path in paths})

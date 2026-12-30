@@ -1,7 +1,8 @@
+import {type ShareKey,type ShareInfo,type Visibility,CATALOG_LIMIT,createToken,nextSlot,prepareShare,importSharedQuiz,isShareKey,sortedShares} from './community';
 import {type TeamSettings,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
 import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
-import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,type Database} from 'firebase/database';
+import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,query,orderByChild,limitToLast,type Database} from 'firebase/database';
 import {type Room,type Quiz,type Player,type Submission,type Standing,type ScoringSettings,type AnswerInput,type ShuffleSettings,createShuffleSettings,resolveShuffle,matchQuiz,isWritten,answerText,DEFAULT_SCORING,resolveScoring,gradeAnswer,summarizeRound,publicQuestion} from './model';
 let db:Database,uid='',offset=0;
 export const now=()=>Date.now()+offset;
@@ -54,3 +55,35 @@ export async function reveal(pin:string,room:Room,quiz:Quiz,players:Record<strin
 export async function finish(pin:string){await update(ref(db,'rooms/'+pin+'/meta'),{phase:'finished'});}
 export async function readRoom(pin:string):Promise<Room|null>{return (await get(ref(db,'rooms/'+pin+'/meta'))).val() as Room|null;}
 export async function deleteRoom(pin:string){await set(ref(db,'rooms/'+pin),null);}
+
+async function requireSharing(){try{await get(ref(db,'capabilities/community'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Per la community pubblica le regole Firebase 0.5.');throw e;}}
+export async function listShares(){await requireSharing();return sortedShares((await get(ref(db,'shareIndex/'+uid))).val());}
+export async function listCommunity(){await requireSharing();return sortedShares((await get(query(ref(db,'quizCatalog'),orderByChild('publishedAt'),limitToLast(CATALOG_LIMIT)))).val()).filter(x=>x.visibility==='public');}
+export async function publishShare(quiz:Quiz,visibility:Visibility,description:string){
+ await requireSharing();
+ const existing=(await get(ref(db,'shareIndex/'+uid))).val() as Record<string,ShareInfo>|null;
+ const key:ShareKey={owner:uid,slot:nextSlot(existing),token:createToken()};
+ const {info,json}=prepareShare(quiz,visibility,description,key,now());
+ const path=key.owner+'/'+key.slot+'/'+key.token;
+ const updates:Record<string,unknown>={['sharedQuizzes/'+path]:{info,quiz:json},['shareIndex/'+uid+'/'+key.slot]:info};
+ if(visibility==='public')updates['quizCatalog/'+uid+'_'+key.slot]=info;
+ await update(ref(db,''),updates);
+ return info;
+}
+export async function fetchShare(key:ShareKey){
+ if(!isShareKey(key))throw Error('Link non valido.');
+ await requireSharing();
+ const value=(await get(ref(db,'sharedQuizzes/'+key.owner+'/'+key.slot+'/'+key.token))).val() as {info:ShareInfo;quiz:string}|null;
+ if(!value)throw Error('Quiz condiviso non trovato o condivisione revocata.');
+ if(!value.info||value.info.owner!==key.owner||value.info.slot!==key.slot||value.info.token!==key.token)throw Error('Scheda condivisa non valida.');
+ return {info:value.info,quiz:importSharedQuiz(value.quiz,value.info)};
+}
+export async function revokeShare(info:ShareInfo){
+ if(!isShareKey(info)||info.owner!==uid)throw Error('Non puoi revocare questa condivisione.');
+ await requireSharing();
+ const existing=(await get(ref(db,'shareIndex/'+uid+'/'+info.slot))).val() as ShareInfo|null;
+ if(!existing||existing.token!==info.token)throw Error('La condivisione è già cambiata. Aggiorna la lista.');
+ const updates:Record<string,unknown>={['sharedQuizzes/'+uid+'/'+info.slot+'/'+info.token]:null,['shareIndex/'+uid+'/'+info.slot]:null};
+ if(info.visibility==='public')updates['quizCatalog/'+uid+'_'+info.slot]=null;
+ await update(ref(db,''),updates);
+}

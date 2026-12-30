@@ -30,7 +30,7 @@ export async function importQuiz(file:File):Promise<Quiz>{
  const data=JSON.parse(await file.text());if(data?.format!=='quizbattle'||data.version!==1)throw Error('Formato QuizBattle JSON non riconosciuto.');
  return sanitizeImportedQuiz(data.quiz as Quiz);
 }
-function sanitizeImportedQuiz(raw:Quiz):Quiz{
+export function sanitizeImportedQuiz(raw:Quiz):Quiz{
  const q=validateQuiz(raw);
  // Rebuild only supported fields; imported IDs never overwrite a local quiz.
  return duplicateQuiz({id:'',title:q.title,category:q.category,cover:q.cover,favorite:q.favorite===true,updatedAt:Date.now(),questions:q.questions.map(v=>({

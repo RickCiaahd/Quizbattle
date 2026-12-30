@@ -1,4 +1,4 @@
-# QuizBattle 0.4.0 ⚡
+# QuizBattle 0.5.0 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -71,6 +71,18 @@ Documentazione ufficiale: https://docs.github.com/en/pages/getting-started-with-
 3. Ricarica QuizBattle e chiedi a tutti i partecipanti di aggiornare la pagina. Nessun servizio a pagamento richiesto.
 
 La home ora offre PIN, Ospita, Crea quiz, I miei quiz, Allenati e ripresa rapida. La libreria dispone di ricerca, categorie, preferiti, ordinamento, elenco/griglia, copertina locale e menu azioni. In **Impostazioni** puoi impostare audio, preferenze di partita, esportare o importare un backup completo (l’importazione aggiunge copie, senza sovrascrivere quiz) e installare la PWA se supportata. I tasti freccia spostano il focus tra i controlli; campi di testo e selettori mantengono il comportamento nativo. Il telecomando effettivo dipende dal browser/TV.
+
+## Aggiornamento dalla 0.4 alla 0.5
+1. Firebase Console → Realtime Database → Regole.
+2. Sostituisci le regole con [database.rules.json](database.rules.json) e premi **Pubblica**. La nuova capacità `community` sblocca la condivisione; le funzionalità di gioco 0.4 restano compatibili. Non modificare la configurazione Firebase o il piano Spark.
+3. Ricarica QuizBattle.
+
+### Community e link
+- In **I miei quiz**, apri il menu ⋮ di un quiz e scegli **Condividi**. Seleziona «Solo chi ha il link» (predefinito) o «Pubblica nella Community», inserisci una descrizione facoltativa e conferma di avere il diritto di condividere il contenuto.
+- Il link apre una copia statica del quiz (domande, risposte corrette, immagini). Chi riceve il link può importare una copia modificabile nella propria libreria. La condivisione non sincronizza le successive modifiche del quiz originale.
+- Community → Esplora mostra gli ultimi 50 quiz pubblici con ricerca e filtro categoria, senza scaricare il contenuto delle domande fino all’apertura. Community → Le mie condivisioni mostra i link creati dall’identità anonima corrente; puoi copiarli e revocarli. La revoca rimuove il contenuto e la scheda pubblica, ma non le copie già importate.
+- Solo link non significa privata o cifrata: un link può essere inoltrato. Non condividere dati personali, materiali riservati o materiali altrui senza permesso. Non è previsto un sistema di moderazione, recensioni, account nominativi o sincronizzazione cloud automatica.
+- Il limite è 10 condivisioni attive per identità anonima, 1.000.000 caratteri JSON per contenuto e 200 caratteri di descrizione. Le condivisioni non scadono automaticamente, a differenza delle stanze. Se cancelli i dati del browser o cambi identità, potresti perdere la possibilità di revocare i tuoi link: l’amministratore può rimuoverli dalla console Firebase. Le regole vincolano pubblicazione e revoca atomiche, proprietà, identificatori e metadati, ma non garantiscono protezione da spam, identità multiple o superamento delle quote complessive del piano gratuito. Usa la community con gruppi fidati.
 
 ## Come giocare
 
