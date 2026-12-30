@@ -1,4 +1,4 @@
-# QuizBattle 0.6.2 ⚡
+# QuizBattle 0.7.0 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -142,3 +142,10 @@ Tutti i quiz, incluso il quiz natalizio iniziale, possono essere eliminati previ
 
 ### 0.6.2
 Corrette pubblicazione e revoca delle condivisioni: l'aggiornamento atomico usa il riferimento radice Firebase senza un percorso vuoto. Regole invariate.
+
+## 0.7 — Guide, modelli e clip audio/video
+- In Firebase Realtime Database → **Regole**, pubblica integralmente `database.rules.json` aggiornato (nuova fase `media`). Mantieni Spark e i provider Auth già attivi.
+- Apri Quiz → Crea / importa → **Guida all’importazione e modelli**. Scarica Excel o JSON, modifica gli esempi o usa il prompt AI. Sono ancora accettati i fogli Kahoot standard e i JSON versione 1 precedenti.
+- Il modello Excel include colonne facoltative: tipo domanda (choice, truefalse, text, number), risposte accettate (separate da |), numero corretto, tolleranza, moltiplicatore, tipo media, URL media, inizio/fine e timer. Lascia vuoti i campi non applicabili. JSON usa `media:{kind,url,start,end,timing}`. Usa URL HTTPS diretti autorizzati per audio/video o link YouTube ufficiali incorporabili, non file caricati; intervalli in secondi interi, durata massima 240 s.
+- Il player è solo sul dispositivo del presentatore (o nell’allenamento individuale). Il link non viene inviato ai giocatori nella stanza; è comunque parte del quiz e quindi condiviso se pubblichi il quiz. Il caricamento di terze parti si attiva con Riproduci contenuto. Musica di gioco sospesa durante la fase multimediale. Timer dopo (fase media, avvio automatico a fine clip opzionale e pulsante manuale) oppure prima (il timer corre mentre il presentatore avvia la riproduzione). Puoi disabilitare l’avvio automatico per ripetere una clip prima delle risposte. Se il contenuto è bloccato o non disponibile puoi avviare il timer manualmente.
+- Le prestazioni/compatibilità di media remoti dipendono da browser, codec, provider e connessione; YouTube può mostrare titolo, pubblicità e altri elementi del player. Nessun download o estrazione di tracce da YouTube. Nessun servizio a pagamento attivato. Non è previsto il caricamento di audio/video sul cloud Firebase.

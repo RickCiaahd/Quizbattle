@@ -72,6 +72,25 @@ try:
 finally:
     ok(db(host,'DELETE',base))
 
+# Media pre-roll is host-controlled, contains no link, and rejects early answers.
+assert ok(db(host,'GET','capabilities/media')) is None
+pin=str(random.randint(100000,999999));base='rooms/'+pin
+ok(db(host,'PUT',base+'/meta',{'owner':host[0],'title':'Media','mode':'solo','phase':'lobby','index':-1,'total':1,'createdAt':now()}))
+try:
+    ok(db(players[0],'PUT',base+'/players/'+players[0][0],{'name':'Player','team':''}))
+    question={'id':'m1','text':'Clip?','options':['A','B'],'seconds':20,'kind':'choice','multiple':False}
+    ok(db(host,'PATCH',base+'/meta',{'phase':'media','index':0,'question':question,'startedAt':None,'deadline':None}))
+    denied(db(host,'PATCH',base+'/meta',{'deadline':now()+20000}))
+    denied(db(host,'PATCH',base+'/meta/question',{'media':{'url':'https://example.com/clip.wav'}}))
+    denied(db(players[0],'PATCH',base+'/meta',{'phase':'question','startedAt':now(),'deadline':now()+20000}))
+    denied(db(players[0],'PUT',base+'/submissions/0/'+players[0][0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    start=now()
+    ok(db(host,'PATCH',base+'/meta',{'phase':'question','startedAt':start,'deadline':start+20000}))
+    ok(db(players[0],'PUT',base+'/submissions/0/'+players[0][0],{'choices':[0],'at':{'.sv':'timestamp'}}))
+    print('PASS: fase media, nessuna soluzione o URL nella stanza, risposte prima del timer negate.')
+finally:
+    ok(db(host,'DELETE',base))
+
 assert ok(db(host,'GET','capabilities/advancedTeams')) is None
 for assignment in ('free','manual','random'):
     pin=str(random.randint(100000,999999)); base='rooms/'+pin

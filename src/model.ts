@@ -1,6 +1,7 @@
+import {normalizeMedia,type QuestionMedia} from './questionMedia';
 import type {TeamSettings} from './teams';
 export type QuestionKind='choice'|'truefalse'|'text'|'number';
-export type Question={id:string;text:string;options:string[];correct:number[];seconds:number;points?:1|2;kind?:QuestionKind;accepted?:string[];target?:number;tolerance?:number;image?:string;optionImages?:Record<string,string>};
+export type Question={id:string;text:string;options:string[];correct:number[];seconds:number;points?:1|2;kind?:QuestionKind;accepted?:string[];target?:number;tolerance?:number;image?:string;optionImages?:Record<string,string>;media?:QuestionMedia};
 export const KINDS:Record<QuestionKind,string>={choice:'Scelta multipla',truefalse:'Vero / falso',text:'Risposta testuale',number:'Risposta numerica'};
 export const kindOf=(q:{kind?:QuestionKind}|undefined):QuestionKind=>q?.kind??'choice';
 export const isWritten=(q:{kind?:QuestionKind}|undefined)=>kindOf(q)==='text'||kindOf(q)==='number';
@@ -17,7 +18,7 @@ export type Submission={choices?:number[];text?:string;at:number};
 export type AnswerInput=number[]|string;
 export type Standing={id:string;name:string;team:string;score:number;gain:number;streak?:number;bonus?:number};
 export type RoundStats={counts:number[];answered:number;total:number;correctCount:number};
-export type PublicQuestion=Omit<Question,'correct'|'accepted'|'target'|'tolerance'>&{multiple:boolean};
+export type PublicQuestion=Omit<Question,'correct'|'accepted'|'target'|'tolerance'|'media'>&{multiple:boolean};
 export type ScoringSettings={maxPoints:500|1000|2000;speedBonus:boolean;streakBonus:boolean;wrongPenalty:0|100|250|500;doublePoints:boolean};
 export const DEFAULT_SCORING:ScoringSettings={maxPoints:1000,speedBonus:true,streakBonus:false,wrongPenalty:0,doublePoints:true};
 // Existing rooms from 0.2 retain their original rules, including streaks.
@@ -34,7 +35,7 @@ export function resolveShuffle(settings?:Partial<ShuffleSettings>,seed=0):Shuffl
  return {questions:settings?.questions===true,answers:settings?.answers===true,seed:Number.isInteger(settings?.seed)&&settings!.seed!>=0&&settings!.seed!<=0xffffffff?settings!.seed!:seed};
 }
 export function createShuffleSettings():ShuffleSettings{return resolveShuffle(undefined,crypto.getRandomValues(new Uint32Array(1))[0]);}
-export type Room={teamSettings?:TeamSettings;joinClosed?:boolean;shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
+export type Room={teamSettings?:TeamSettings;joinClosed?:boolean;shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'media'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
 export const TIMES=[5,10,20,30,60,90,120,240];
 export const TEAMS=['Aurora','Cometa','Orsa','Nebula'];
 export function isCorrect(q:Question,s:Submission|undefined){
@@ -63,6 +64,7 @@ export function validateQuiz(q:Quiz){
    if(v.options.length<2||v.options.length>4||v.options.some(a=>typeof a!=='string'||!a.trim()||a.length>120)||new Set(v.options.map(a=>a.trim().toLowerCase())).size!==v.options.length||!v.correct.length||new Set(v.correct).size!==v.correct.length||v.correct.some(a=>!Number.isInteger(a)||a<0||a>=v.options.length))fail();
    if(kindOf(v)==='truefalse'&&(v.options.length!==2||v.options[0]!=='Vero'||v.options[1]!=='Falso'||v.correct.length!==1))fail();
   }
+  if(v.media!==undefined){try{normalizeMedia(v.media)}catch(e){throw Error('Domanda '+(i+1)+': '+(e as Error).message);}}
   if(v.image!==undefined){if(!isImageData(v.image))fail();mediaSize+=v.image.length;}
   if(v.optionImages!==undefined){if(!v.optionImages||typeof v.optionImages!=='object'||Array.isArray(v.optionImages)||isWritten(v))fail();for(const [k,img] of Object.entries(v.optionImages)){if(!/^[0-3]$/.test(k)||Number(k)>=v.options.length||!isImageData(img))fail();mediaSize+=img.length;}}
  });

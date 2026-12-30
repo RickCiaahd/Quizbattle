@@ -1,3 +1,4 @@
+import {normalizeMedia} from './questionMedia';
 import {IMAGE_LIMIT,isImageData,validateQuiz,type Quiz} from './model';
 /** Compress uploaded raster images in the browser; never fetch remote images. */
 export async function compressImage(file:File):Promise<string>{
@@ -35,7 +36,7 @@ export function sanitizeImportedQuiz(raw:Quiz):Quiz{
  // Rebuild only supported fields; imported IDs never overwrite a local quiz.
  return duplicateQuiz({id:'',title:q.title,category:q.category,cover:q.cover,favorite:q.favorite===true,updatedAt:Date.now(),questions:q.questions.map(v=>({
   id:'',text:v.text,kind:v.kind,options:v.options,correct:v.correct,seconds:v.seconds,points:v.points,
-  accepted:v.accepted,target:v.target,tolerance:v.tolerance,image:v.image,optionImages:v.optionImages
+  accepted:v.accepted,target:v.target,tolerance:v.tolerance,image:v.image,optionImages:v.optionImages,...(v.media?{media:normalizeMedia(v.media)}:{})
  }))},false);
 }
 

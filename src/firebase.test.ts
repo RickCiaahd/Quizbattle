@@ -10,7 +10,7 @@ const dbMocks=vi.hoisted(()=>({
 vi.mock('firebase/database',()=>({
  ...dbMocks, getDatabase:vi.fn(),connectDatabaseEmulator:vi.fn(),onValue:vi.fn(),serverTimestamp:vi.fn(()=>({'.sv':'timestamp'}))
 }));
-import {createRoom,updateScoring,updateShuffle,startMatch,startQuestion,reveal,submit,kickPlayer} from './firebase';
+import {createRoom,updateScoring,updateShuffle,startMatch,startQuestion,startMediaTimer,reveal,submit,kickPlayer} from './firebase';
 const question:Question={id:'q',text:'Question?',options:['A','B'],correct:[0],seconds:20,points:2};
 const quiz:Quiz={id:'quiz',title:'Quiz',questions:[question]};
 const rules={...DEFAULT_SCORING,maxPoints:2000 as const, speedBonus:false,wrongPenalty:250 as const,doublePoints:false};
@@ -73,4 +73,17 @@ describe('Scoring settings synchronization',()=>{
    alice:expect.objectContaining({score:2000,gain:2000,streak:0}),bob:expect.objectContaining({score:-250,gain:-250}),carol:expect.objectContaining({score:0,gain:0})
   },stats:expect.objectContaining({correctCount:1,answered:2,total:3})}));
  });
+ it('parks a media round with no deadline, then opens the timer exactly once',async()=>{
+  const clip:Quiz={...quiz,questions:[{...question,media:{kind:'audio',url:'https://example.com/clip.wav',start:0,end:15,timing:'after'}}]};
+  await startQuestion('123456',clip,0);
+  expect(dbMocks.update).toHaveBeenLastCalledWith('rooms/123456/meta',expect.objectContaining({phase:'media',index:0,startedAt:null,deadline:null,correct:null}));
+  const room={owner:'host',title:'clip',mode:'solo',phase:'media',index:0,total:1,createdAt:1000,question:publicQuestion(clip.questions[0])};
+  await startMediaTimer('123456',0);
+  const fn=dbMocks.runTransaction.mock.calls.at(-1)![1];const next=fn(room) as Room;
+  expect(next.phase).toBe('question');expect(next.deadline!-next.startedAt!).toBe(20000);
+  expect(fn(next)).toBeUndefined();expect(fn({...room,index:1})).toBeUndefined();
+  await startQuestion('123456',{...clip,questions:[{...clip.questions[0],media:{...clip.questions[0].media!,timing:'during'}}]},0);
+  expect(dbMocks.update).toHaveBeenLastCalledWith('rooms/123456/meta',expect.objectContaining({phase:'question',startedAt:expect.any(Number),deadline:expect.any(Number)}));
+ });
+
 });

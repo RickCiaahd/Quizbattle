@@ -1,4 +1,5 @@
-import {validateQuiz,type Quiz,type Question} from './model';
+import {normalizeMedia} from './questionMedia';
+import {validateQuiz,parseNumber,type Quiz,type Question,type QuestionKind} from './model';
 type Rows=Map<number,Map<number,string>>;
 async function xmlRows(buffer:ArrayBuffer):Promise<Rows>{
  // Support OOXML files that use explicit namespace prefixes instead of default
@@ -23,7 +24,24 @@ export async function importExcel(file:File):Promise<Quiz>{
  try{const excel=await import('exceljs');const w=new excel.Workbook();await w.xlsx.load(buffer);const sheet=w.worksheets[0];if(!sheet)throw Error('Foglio vuoto.');sheet.eachRow((row,n)=>{const cells=new Map<number,string>();row.eachCell((cell,c)=>cells.set(c,cell.text));rows.set(n,cells);});}
  catch(e){if(typeof DOMParser==='undefined')throw e;rows=await xmlRows(buffer);}
  let header=0,col=0;for(const [n,row] of rows){if(header)break;for(const [c,cell] of row){if(/^(question|domanda)(\s|$|[-(])/i.test(cell.trim())&&/answer|risposta/i.test(row.get(c+1)||'')){header=n;col=c;break;}}}
- if(!header)throw Error('Intestazione Kahoot non riconosciuta. Usa il modello Excel ufficiale.');
- const questions:Question[]=[];for(const [n,row] of rows){if(n<=header)continue;const value=(c:number)=>(row.get(c)||'').trim();const text=value(col);if(!text)continue;const original=Array.from({length:4},(_,i)=>value(col+i+1));const options=original.filter(Boolean);const tokens=value(col+6).split(/[,;\s]+/).filter(Boolean);const correct=tokens.map(t=>{const idx=Number(t)-1;if(!Number.isInteger(idx)||!original[idx])throw Error('Risposta corretta non valida alla riga '+n);return original.slice(0,idx).filter(Boolean).length;});const seconds=Number(value(col+5));questions.push({id:crypto.randomUUID(),text,options,correct,seconds});}
+ if(!header)throw Error('Intestazione Excel non riconosciuta. Usa il modello QuizBattle o Kahoot.');
+ const fields=new Map<string,number>();for(const [c,v] of rows.get(header)??[])fields.set(v.trim().toLowerCase(),c);
+ const questions:Question[]=[];for(const [n,row] of rows){if(n<=header)continue;const value=(c:number)=>(row.get(c)||'').trim();const cell=(name:string)=>value(fields.get(name)??-1);const text=value(col);if(!text)continue;
+  try{
+   const kind=(cell('tipo domanda').toLowerCase()||'choice') as QuestionKind;
+   if(!['choice','truefalse','text','number'].includes(kind))throw Error('Tipo domanda non valido');
+   const original=Array.from({length:4},(_,i)=>value(col+i+1));
+   const options=kind==='truefalse'?['Vero','Falso']:kind==='choice'?original.filter(Boolean):[];
+   const tokens=value(col+6).split(/[,;\s]+/).filter(Boolean);
+   const correct=kind==='text'||kind==='number'?[]:tokens.map(t=>{const idx=Number(t)-1;if(!Number.isInteger(idx)||idx<0||idx>3||(kind==='truefalse'?idx>1:!original[idx]))throw Error('Risposta corretta non valida');return kind==='truefalse'?idx:original.slice(0,idx).filter(Boolean).length;});
+   const seconds=Number(value(col+5)),points=cell('moltiplicatore')?Number(cell('moltiplicatore')) as 1|2:undefined;
+   const q:Question={id:crypto.randomUUID(),text,options,correct,seconds,...(kind==='choice'?{}:{kind}),...(points===undefined?{}:{points})};
+   if(kind==='text')q.accepted=cell('risposte accettate').split('|').map(x=>x.trim()).filter(Boolean);
+   if(kind==='number'){q.target=parseNumber(cell('numero corretto'));q.tolerance=cell('tolleranza')?parseNumber(cell('tolleranza')):0;if(q.tolerance===undefined)throw Error('Tolleranza non valida');}
+   const url=cell('url media'),mediaKind=cell('tipo media'),start=cell('inizio media (s)'),end=cell('fine media (s)'),timing=cell('timer media');
+   if(url||mediaKind||start||end||timing){if(!url||!mediaKind||!end)throw Error('Media: tipo, URL e fine obbligatori');q.media=normalizeMedia({kind:mediaKind.toLowerCase(),url,start:start?Number(start):0,end:Number(end),timing:(timing||'after').toLowerCase()});}
+   questions.push(q);
+  }catch(e){throw Error('Riga '+n+': '+(e as Error).message);}
+ }
  return validateQuiz({id:crypto.randomUUID(),title:file.name.replace(/\.xlsx$/i,'').replaceAll('_',' ').slice(0,100),questions});
 }
