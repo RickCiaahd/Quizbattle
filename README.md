@@ -1,4 +1,4 @@
-# QuizBattle 0.3.0 ⚡
+# QuizBattle 0.3.1 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -67,7 +67,7 @@ Documentazione ufficiale: https://docs.github.com/en/pages/getting-started-with-
 
 ## Come giocare
 
-- Presentatore: apri la home, cerca per titolo/categoria, scegli un quiz e modalità individuale/squadre. Puoi attivare **Mescola domande** e **Mescola risposte** prima di premere Ospita: l'ordine resta stabile per tutta la partita, le opzioni e le immagini viaggiano insieme alle risposte corrette. Vero/falso conserva l'ordine convenzionale. Il quiz originale non cambia.
+- Presentatore: apri la home, cerca per titolo/categoria, scegli un quiz e modalità individuale/squadre. Premi Ospita. Nella sala d'attesa, in **Impostazioni partita → Ordine di gioco**, puoi attivare **Mescola domande** e **Mescola risposte**. Le opzioni sono salvate nella stanza e bloccate all'inizio; l'ordine rimane stabile anche dopo una riconnessione, le opzioni e le immagini viaggiano insieme alle risposte corrette. Vero/falso conserva l'ordine convenzionale. Il quiz originale non cambia.
 - Editor: quattro tipologie (scelta con una o più soluzioni, vero/falso, testo con fino a 8 varianti, numero con tolleranza facoltativa). Il testo viene confrontato senza differenze di maiuscole, accenti e spazi extra; i numeri accettano virgola o punto decimale. Le risposte scritte si inviano con il pulsante dedicato; le scelte singole restano a tocco unico.
 - Puoi allegare immagini JPG, PNG e WebP a domande e opzioni. Sono compresse in JPEG nel browser, fino a 80.000 caratteri base64 per immagine e 800.000 per quiz. I quiz restano nella memoria locale e solo le immagini del turno corrente vengono inviate al database. La quota del browser può esaurirsi se salvi molte immagini: esporta i quiz in JSON per conservarne una copia.
 - Dalla libreria puoi duplicare un quiz ed esportarlo in JSON (con immagini, categoria, risposte e impostazioni delle domande); Importa Excel / JSON apre anche i file nativi QuizBattle. Le esportazioni native non sono fogli Kahoot.

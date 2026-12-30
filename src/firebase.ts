@@ -1,17 +1,35 @@
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
 import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
 import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,type Database} from 'firebase/database';
-import {type Room,type Quiz,type Player,type Submission,type Standing,type ScoringSettings,type AnswerInput,isWritten,answerText,DEFAULT_SCORING,resolveScoring,gradeAnswer,summarizeRound,publicQuestion} from './model';
+import {type Room,type Quiz,type Player,type Submission,type Standing,type ScoringSettings,type AnswerInput,type ShuffleSettings,createShuffleSettings,resolveShuffle,matchQuiz,isWritten,answerText,DEFAULT_SCORING,resolveScoring,gradeAnswer,summarizeRound,publicQuestion} from './model';
 let db:Database,uid='',offset=0;
 export const now=()=>Date.now()+offset;
 export async function connect(){const r=await fetch(import.meta.env.BASE_URL+'firebase-config.json',{cache:'no-store'});const emulator=import.meta.env.DEV&&import.meta.env.VITE_EMULATOR==='true';const c=emulator?{apiKey:'demo',projectId:'demo-quizbattle',databaseURL:'https://demo-quizbattle-default-rtdb.firebaseio.com',appId:'demo'}:await r.json() as FirebaseOptions;if(!c.apiKey||!c.databaseURL||!c.projectId)throw Error('Firebase non configurato. La modalità allenamento è comunque disponibile.');const app=initializeApp(c);const auth=getAuth(app);if(emulator)connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});await setPersistence(auth,browserLocalPersistence);await auth.authStateReady();uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;db=getDatabase(app);if(emulator)connectDatabaseEmulator(db,'127.0.0.1',9000);onValue(ref(db,'.info/serverTimeOffset'),s=>offset=Number(s.val())||0);return uid;}
 export const listen=<T>(path:string,fn:(v:T|null)=>void,err:(e:Error)=>void)=>onValue(ref(db,path),s=>fn(s.val()),err);
 async function requireRules03(){try{await get(ref(db,'capabilities/typedAnswers'));}catch(e){if(/permission[_ -]denied/i.test(String((e as Error).message)))throw Error('Pubblica le regole Firebase 0.3 per utilizzare questa funzionalità.');throw e;}}
-export async function createRoom(quiz:Quiz,mode:Room['mode']){if(quiz.questions.some(isWritten))await requireRules03();for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),scoring:{...DEFAULT_SCORING}};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed)return pin;}throw Error('Impossibile creare un PIN. Riprova.');}
+export async function createRoom(quiz:Quiz,mode:Room['mode']){if(quiz.questions.some(isWritten))await requireRules03();for(let i=0;i<8;i++){const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const room:Room={owner:uid,title:quiz.title,mode,phase:'lobby',index:-1,total:quiz.questions.length,createdAt:Math.round(now()),scoring:{...DEFAULT_SCORING},shuffle:createShuffleSettings()};const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),current=>current?undefined:room,{applyLocally:false});if(result.committed)return pin;}throw Error('Impossibile creare un PIN. Riprova.');}
 export async function kickPlayer(pin:string,playerId:string){await requireRules03();await update(ref(db,'rooms/'+pin),{['players/'+playerId]:null,['kicked/'+playerId]:true});}
 export async function join(pin:string,player:Player){await set(ref(db,'rooms/'+pin+'/players/'+uid),player);}
 export async function submit(pin:string,index:number,answer:AnswerInput){await set(ref(db,'rooms/'+pin+'/submissions/'+index+'/'+uid),{...(typeof answer==='string'?{text:answer}:{choices:answer}),at:serverTimestamp()});}
 export async function updateScoring(pin:string,settings:ScoringSettings){await update(ref(db,'rooms/'+pin+'/meta'),{scoring:resolveScoring(settings)});}
+export async function updateShuffle(pin:string,patch:Partial<Pick<ShuffleSettings,'questions'|'answers'>>){
+ const fallback=createShuffleSettings().seed;
+ const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),(current:Room|null)=>{
+  if(!current||current.phase!=='lobby')return undefined;
+  return {...current,shuffle:{...resolveShuffle(current.shuffle,fallback),...patch}};
+ },{applyLocally:false});
+ if(!result.committed)throw Error('Il mescolamento si può modificare solo prima di iniziare.');
+}
+export async function startMatch(pin:string,original:Quiz){
+ const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),(current:Room|null)=>{
+  if(!current||current.phase!=='lobby')return undefined;
+  const shuffle=resolveShuffle(current.shuffle);
+  const q=matchQuiz(original,shuffle).questions[0];
+  const start=Math.round(now());
+  return {...current,shuffle,phase:'question',index:0,question:publicQuestion(q,current.scoring),startedAt:start,deadline:start+q.seconds*1000,correct:null,solution:null,stats:null};
+ },{applyLocally:false});
+ if(!result.committed)throw Error('La partita è già iniziata o non è più disponibile.');
+}
 export async function startQuestion(pin:string,quiz:Quiz,index:number,settings?:ScoringSettings){const q=quiz.questions[index];const start=Math.round(now());await update(ref(db,'rooms/'+pin+'/meta'),{phase:'question',index,question:publicQuestion(q,settings),startedAt:start,deadline:start+q.seconds*1000,correct:null,solution:null,stats:null});}
 export async function reveal(pin:string,room:Room,quiz:Quiz,players:Record<string,Player>){if(room.phase==='question')await update(ref(db,'rooms/'+pin+'/meta'),{phase:'grading'});const data=(await get(ref(db,'rooms/'+pin+'/submissions/'+room.index))).val() as Record<string,Submission>|null;const board:Record<string,Standing>={};const q=quiz.questions[room.index];for(const [id,p] of Object.entries(players)){const graded=gradeAnswer(q,data?.[id],room.startedAt!,room.board?.[id]?.streak??0,room.scoring);board[id]={id,...p,score:(room.board?.[id]?.score||0)+graded.gain,...graded};}await update(ref(db,'rooms/'+pin+'/meta'),{phase:'reveal',correct:isWritten(q)?null:q.correct,solution:isWritten(q)?answerText(q):null,board,stats:summarizeRound(q,players,data||{},room.startedAt!)});}
 export async function finish(pin:string){await update(ref(db,'rooms/'+pin+'/meta'),{phase:'finished'});}

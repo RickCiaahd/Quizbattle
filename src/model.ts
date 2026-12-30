@@ -28,7 +28,12 @@ export function resolveScoring(settings?:Partial<ScoringSettings>):ScoringSettin
   wrongPenalty:settings.wrongPenalty===100||settings.wrongPenalty===250||settings.wrongPenalty===500?settings.wrongPenalty:0,
   doublePoints:settings.doublePoints!==false};
 }
-export type Room={scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
+export type ShuffleSettings={questions:boolean;answers:boolean;seed:number};
+export function resolveShuffle(settings?:Partial<ShuffleSettings>,seed=0):ShuffleSettings{
+ return {questions:settings?.questions===true,answers:settings?.answers===true,seed:Number.isInteger(settings?.seed)&&settings!.seed!>=0&&settings!.seed!<=0xffffffff?settings!.seed!:seed};
+}
+export function createShuffleSettings():ShuffleSettings{return resolveShuffle(undefined,crypto.getRandomValues(new Uint32Array(1))[0]);}
+export type Room={shuffle?:ShuffleSettings;scoring?:ScoringSettings;owner:string;title:string;mode:'solo'|'team';phase:'lobby'|'question'|'grading'|'reveal'|'finished';index:number;total:number;question?:PublicQuestion;startedAt?:number;deadline?:number;correct?:number[];solution?:string;board?:Record<string,Standing>;stats?:RoundStats;createdAt:number};
 export const TIMES=[5,10,20,30,60,90,120,240];
 export const TEAMS=['Aurora','Cometa','Orsa','Nebula'];
 export function isCorrect(q:Question,s:Submission|undefined){
@@ -73,6 +78,16 @@ export function shuffleQuiz(quiz:Quiz,questions:boolean,answers:boolean,rng:()=>
   return {...q,options:order.map(i=>q.options[i]),correct:q.correct.map(i=>order.indexOf(i)),optionImages:Object.fromEntries(order.flatMap((original,i)=>q.optionImages?.[original]?[[i,q.optionImages[original]]]:[]))};
  });
  return copy;
+}
+
+/** The match seed and toggles are stored in the room; the private quiz stays local.
+ * Rebuilding from the same input after a refresh always yields the same order. */
+export function matchQuiz(quiz:Quiz,settings?:ShuffleSettings):Quiz{
+ const rules=resolveShuffle(settings);
+ if(!rules.questions&&!rules.answers)return quiz;
+ let state=rules.seed>>>0;
+ const rng=()=>{state=(state+0x6d2b79f5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+ return shuffleQuiz(quiz,rules.questions,rules.answers,rng);
 }
 
 export function roundComplete(players:Record<string,Player>,submissions:Record<string,Submission>){const ids=Object.keys(players);return ids.length>0&&ids.every(id=>Object.hasOwn(submissions,id));}

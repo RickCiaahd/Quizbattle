@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {type Question,type Quiz,DEFAULT_SCORING,validateQuiz,publicQuestion,isCorrect,score,gradeAnswer,summarizeRound,shuffleQuiz,isImageData,parseNumber} from './model';
+import {type Question,type Quiz,DEFAULT_SCORING,validateQuiz,publicQuestion,isCorrect,score,gradeAnswer,summarizeRound,shuffleQuiz,matchQuiz,isImageData,parseNumber} from './model';
 import {duplicateQuiz,importQuiz} from './media';
 const jpeg='data:image/jpeg;base64,AAAA';
 const choice:Question={id:'a',text:'Question?',options:['A','B','C'],correct:[0,2],seconds:20,optionImages:{0:jpeg,1:'data:image/png;base64,BBBB'}};
@@ -53,6 +53,21 @@ describe('QuizBattle 0.3 formats',()=>{
   expect(a.optionImages?.[2]).toBe(jpeg);expect(a.optionImages?.[0]).toBe(choice.optionImages?.[1]);
   expect(mixed.questions[3].options).toEqual(['Vero','Falso']);expect(choice.options).toEqual(['A','B','C']);
   expect(shuffleQuiz(quiz,true,false,()=>0).questions.map(q=>q.id)).toEqual(['t','n','v','a']);
+ });
+ it('reconstructs the same shuffled match after a refresh, with independent options',()=>{
+  const snapshot=JSON.stringify(quiz);
+  expect(matchQuiz(quiz)).toBe(quiz);
+  expect(matchQuiz(quiz,{questions:false,answers:false,seed:123})).toBe(quiz);
+  const settings={questions:true,answers:true,seed:123};
+  const mixed=matchQuiz(quiz,settings);
+  expect(matchQuiz(JSON.parse(snapshot),JSON.parse(JSON.stringify(settings)))).toEqual(mixed);
+  const mixedChoice=mixed.questions.find(q=>q.id==='a')!;
+  expect(mixedChoice.correct.map(i=>mixedChoice.options[i]).sort()).toEqual(['A','C']);
+  expect(mixedChoice.optionImages?.[mixedChoice.options.indexOf('A')]).toBe(jpeg);
+  expect(mixed.questions.find(q=>q.id==='v')).toEqual(tf);
+  expect(matchQuiz(quiz,{...settings,questions:false}).questions.map(q=>q.id)).toEqual(quiz.questions.map(q=>q.id));
+  expect(matchQuiz(quiz,{...settings,answers:false}).questions.find(q=>q.id==='a')!.options).toEqual(choice.options);
+  expect(JSON.stringify(quiz)).toBe(snapshot);
  });
  it('validates media URLs and the total quota',()=>{
   expect(isImageData(jpeg)).toBe(true);

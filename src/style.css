@@ -15,3 +15,5 @@
 @media(max-width:700px){.question-image{max-height:210px}.answer-image{max-height:95px}.numeric-editor,.library-filters{grid-template-columns:1fr}.match-options{align-items:flex-start;gap:10px}.match-options>label:first-child{width:100%}.answer.has-image .letter{min-width:23px}.answer.has-image{padding:9px;gap:6px}}
 
 .lobby-player{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}.kick-player{min-height:28px;padding:2px 8px;font-size:18px;line-height:1;color:#ffabb2!important;border-color:transparent!important}
+
+.shuffle-divider{border-top:1px solid #466372;padding-top:12px}.shuffle-divider h3{margin:0;font-size:16px;color:#f5fbfb}

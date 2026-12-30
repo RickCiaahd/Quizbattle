@@ -1,5 +1,5 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
-import {DEFAULT_SCORING,type Question,type Quiz,type Room} from './model';
+import {DEFAULT_SCORING,matchQuiz,publicQuestion,type Question,type Quiz,type Room} from './model';
 const dbMocks=vi.hoisted(()=>({
  update:vi.fn(async(_ref:unknown,_value:unknown)=>{}),
  set:vi.fn(async(_ref:unknown,_value:unknown)=>{}),
@@ -10,7 +10,7 @@ const dbMocks=vi.hoisted(()=>({
 vi.mock('firebase/database',()=>({
  ...dbMocks, getDatabase:vi.fn(),connectDatabaseEmulator:vi.fn(),onValue:vi.fn(),serverTimestamp:vi.fn(()=>({'.sv':'timestamp'}))
 }));
-import {createRoom,updateScoring,startQuestion,reveal,submit,kickPlayer} from './firebase';
+import {createRoom,updateScoring,updateShuffle,startMatch,startQuestion,reveal,submit,kickPlayer} from './firebase';
 const question:Question={id:'q',text:'Question?',options:['A','B'],correct:[0],seconds:20,points:2};
 const quiz:Quiz={id:'quiz',title:'Quiz',questions:[question]};
 const rules={...DEFAULT_SCORING,maxPoints:2000 as const, speedBonus:false,wrongPenalty:250 as const,doublePoints:false};
@@ -35,13 +35,36 @@ describe('Scoring settings synchronization',()=>{
  it('writes default settings to each new room',async()=>{
   await createRoom(quiz,'solo');
   const fn=dbMocks.runTransaction.mock.calls[0][1];
-  expect(fn(null)).toMatchObject({phase:'lobby',scoring:DEFAULT_SCORING});
+  expect(fn(null)).toMatchObject({phase:'lobby',scoring:DEFAULT_SCORING,shuffle:{questions:false,answers:false,seed:expect.any(Number)}});
  });
  it('persists settings and publishes effective multiplier',async()=>{
   await updateScoring('123456',rules);
   expect(dbMocks.update).toHaveBeenLastCalledWith('rooms/123456/meta',{scoring:rules});
   await startQuestion('123456',quiz,0,rules);
   expect(dbMocks.update).toHaveBeenLastCalledWith('rooms/123456/meta',expect.objectContaining({phase:'question',question:expect.objectContaining({points:1})}));
+ });
+ it('updates independent lobby choices without changing the saved seed',async()=>{
+  const room:Room={owner:'host',title:quiz.title,mode:'solo',phase:'lobby',index:-1,total:1,createdAt:1000,scoring:rules,shuffle:{questions:false,answers:true,seed:123}};
+  await updateShuffle('123456',{questions:true});
+  const fn=dbMocks.runTransaction.mock.calls[0][1];
+  expect(fn(room)).toEqual({...room,shuffle:{questions:true,answers:true,seed:123}});
+  expect(fn({...room,phase:'question'})).toBeUndefined();
+  expect(fn(null)).toBeUndefined();
+  dbMocks.runTransaction.mockResolvedValueOnce({committed:false});
+  await expect(updateShuffle('123456',{answers:false})).rejects.toThrow('solo prima');
+ });
+ it('starts with the room’s saved order and scoring, without revealing the solution',async()=>{
+  const original:Quiz={...quiz,questions:[question,{...question,id:'q2',text:'Question 2?'}]};
+  const shuffle={questions:true,answers:true,seed:123};
+  const room:Room={owner:'host',title:quiz.title,mode:'solo',phase:'lobby',index:-1,total:2,createdAt:1000,scoring:rules,shuffle};
+  await startMatch('123456',original);
+  const fn=dbMocks.runTransaction.mock.calls[0][1];
+  const q=matchQuiz(original,shuffle).questions[0];
+  expect(fn(room)).toMatchObject({phase:'question',index:0,shuffle,question:publicQuestion(q,rules),correct:null,solution:null});
+  expect((fn(room) as Room).question).not.toHaveProperty('correct');
+  expect(fn({...room,phase:'reveal'})).toBeUndefined();
+  dbMocks.runTransaction.mockResolvedValueOnce({committed:false});
+  await expect(startMatch('123456',original)).rejects.toThrow('già iniziata');
  });
  it('grades all players using the saved room settings',async()=>{
   const room:Room={owner:'host',title:quiz.title,mode:'solo',phase:'question',index:0,total:1,createdAt:1000,startedAt:1000,scoring:rules};
