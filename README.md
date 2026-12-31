@@ -1,4 +1,4 @@
-# QuizBattle 0.9.1 ⚡
+# QuizBattle 1.0.0-rc.1 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -179,3 +179,17 @@ Nessuna modifica alle regole Firebase, ai provider di accesso o al piano Spark. 
 La cerimonia sullo schermo del presentatore usa i report già disponibili dalla 0.8, senza nuovi nodi o permessi. I premi hanno pari merito quando i valori coincidono; quelli senza una prestazione valida non vengono assegnati. I tempi escludono le pause; il cecchino richiede almeno metà delle risposte, la rimonta considera il recupero fra i turni con punteggi ricostruibili, il premio dell’ultimo secondo richiede una risposta corretta entro l’ultimo secondo del timer, e il fortunato riguarda solo il vero/falso. Se mancano report, il podio rimane disponibile. I riconoscimenti non cambiano i punti.
 
 Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nella stessa scheda, anche dopo un aggiornamento della pagina; non può ricostruire risultati saltati durante una disconnessione o in un altro browser. L’editor aggiunge elenco ricercabile, indicatori di validazione, anteprima telefono/TV e conferma di eliminazione. Le animazioni rispettano le preferenze di movimento ridotto; il timer aggiorna l’interfaccia soltanto durante la fase di risposta.
+
+## 1.0 RC — collaudo prima del rilascio stabile
+
+La versione 1.0.0-rc.1 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+
+- Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
+- PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.
+- Anteprima di audio e video nell'editor avviata esplicitamente dall'utente.
+- PWA: precache di tutti gli asset compilati, non solo il bundle principale. Nessuna cache di configurazione Firebase o contenuti multimediali esterni. Le nuove versioni del service worker possono attendere la chiusura delle schede; l'aggiornamento manuale è disponibile fuori dalle partite. Il precaricamento richiede il primo accesso online.
+- Per ripetere il collaudo con 20 giocatori simulati e verificare accessi, regole, media e Community: `npx --yes --package firebase-tools@13.35.1 firebase emulators:exec --only auth,database --project demo-quizbattle 'python scripts/test_emulator.py'`. Usa esclusivamente il progetto demo, non il database reale.
+
+Per la versione stabile, verificare almeno una partita su dispositivi fisici Android, iOS e TV/Fire Stick, incluso audio, riconnessione, classifica, premi, importazione Excel/JSON e salvataggio cloud. I test su emulatori e browser non sostituiscono il collaudo sui dispositivi reali.
+
+Per il test browser della RC, avvia `npm run build` e `npm run preview -- --host 127.0.0.1 --port 4173`. In un altro terminale, con Python, Playwright e Chromium installati, avvia `python scripts/test_browser_rc.py` (facoltativamente imposta `CHROMIUM_PATH`). Il test isola la configurazione Firebase, blocca le richieste remote e usa un file WAV di silenzio generato localmente per verificare l'anteprima.

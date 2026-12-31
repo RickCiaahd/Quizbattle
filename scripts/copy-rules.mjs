@@ -1,2 +1,10 @@
-import {copyFileSync} from 'node:fs';
-copyFileSync('database.rules.json','dist/database.rules.json');
+import {copyFile,readFile,writeFile,readdir} from 'node:fs/promises';
+await copyFile('database.rules.json','dist/database.rules.json');
+const assets=(await readdir('dist/assets',{withFileTypes:true})).filter(f=>f.isFile()).map(f=>'./assets/'+f.name).sort();
+const base=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const sw=await readFile('dist/sw.js','utf8');
+if(!sw.includes('/* BUILD_PRECACHE */'))throw Error('Missing PWA build marker');
+const built=sw.replace(/const PRECACHE=.*?; \/\* BUILD_PRECACHE \*\//,'const PRECACHE='+JSON.stringify([...base,...assets])+';');
+if(built===sw)throw Error('PWA manifest not generated');
+await writeFile('dist/sw.js',built);
+console.log('PWA: '+assets.length+' compiled assets precached.');

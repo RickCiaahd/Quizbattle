@@ -143,3 +143,33 @@ button:hover:not(:disabled):not(.ghost):not(.answer){background:color-mix(in srg
 @media(min-width:1000px){.host .theme-picker{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.host{padding:0;border-radius:14px}.award-stage{min-height:270px;gap:10px}.award-icon{width:82px;height:82px;font-size:48px;border-radius:20px}.award-navigation>button{flex:1}.theme-option{font-size:14px}.personal-grid{gap:7px}.editor-nav{max-height:132px;overflow:auto;align-content:flex-start}.editor-overview{align-items:flex-start}.editor-overview button{min-height:42px;padding:8px 10px}.editor-preview.preview-phone .answer{font-size:14px}.tv-display .host .quizview .question-image{max-height:180px}}
 @media(prefers-reduced-motion:reduce){.award-stage,.award-winners,.personal-result,.podium-place{animation:none!important}}
+
+/* 1.0 RC — release polish, original lightning mark and coherent help screens */
+.welcome{display:grid;align-content:center;gap:12px;padding:12px 0 6px}
+.welcome-brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;color:var(--muted)}
+.welcome-brand img{width:34px;height:34px;border-radius:8px}
+.welcome h1{font-size:clamp(36px,6.2vw,72px);line-height:1.04;letter-spacing:-.055em;margin:0}
+.welcome h1 em{font-style:normal;color:var(--lime)}
+.welcome p{font-size:clamp(15px,1.9vw,19px);color:var(--muted);max-width:36ch;line-height:1.5}
+.dashboard-join{align-self:stretch}
+.dashboard-action{min-height:112px}
+.dashboard-action strong{line-height:1.2}
+.retry-link{display:block;margin:10px 0 0;width:100%}
+.help-page{max-width:850px;margin:0 auto;display:grid;gap:16px}
+.help-heading{display:flex;align-items:center;gap:16px;padding:8px 0}
+.help-heading img{width:64px;height:64px;border-radius:18px}
+.help-heading h1{margin:0;font-size:clamp(26px,4.6vw,42px);letter-spacing:-.04em}
+.help-heading p{margin:5px 0 0}
+.help-topic{display:block;padding:18px 22px}
+.help-topic summary{cursor:pointer;font-size:18px;font-weight:800;line-height:1.35}
+.help-topic[open] summary{color:var(--lime);margin-bottom:14px}
+.help-topic p{line-height:1.6;color:var(--muted)}
+.help-topic button{margin-top:16px;width:100%;text-align:left}
+.release-note ul{padding-left:22px;margin:0;display:grid;gap:10px;color:var(--muted);line-height:1.5}
+.site-footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding-bottom:24px}
+.site-footer nav{display:flex;gap:16px}
+.site-footer a{padding:9px 5px;text-decoration:underline;text-underline-offset:3px}
+.settings-help p{margin-top:8px}
+@media(min-width:701px){.dashboard{grid-template-columns:1fr 1fr}.dashboard .welcome{grid-column:1}.dashboard .dashboard-join{grid-column:2;grid-row:1}.dashboard .dashboard-actions{grid-column:1/-1}.dashboard .quick-resume,.dashboard .resume{grid-column:1/-1}.dashboard .history-link{grid-column:auto}}
+@media(max-width:700px){.site-footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}.welcome{gap:7px}.welcome-brand img{width:26px;height:26px}.welcome h1{font-size:clamp(34px,10vw,49px)}.welcome p{font-size:15px}.dashboard-action{min-height:104px}.help-heading img{width:48px;height:48px}.help-topic{padding:16px}.help-topic summary{font-size:17px}.host~.site-footer{padding-bottom:24px}}
+.site-footer.live-footer{padding-bottom:24px}

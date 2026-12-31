@@ -1,1 +1,39 @@
-{"name":"QuizBattle","short_name":"QuizBattle","lang":"it","start_url":"./","scope":"./","display":"standalone","background_color":"#101c29","theme_color":"#101c29","icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "name": "QuizBattle",
+  "short_name": "QuizBattle",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101c29",
+  "theme_color": "#101c29",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./",
+  "description": "Crea quiz, sfida gli amici e gioca dal vivo con un PIN.",
+  "categories": [
+    "games",
+    "education"
+  ],
+  "shortcuts": [
+    {
+      "name": "Ospita un quiz",
+      "url": "./#/choose/host"
+    },
+    {
+      "name": "Crea un quiz",
+      "url": "./#/new"
+    }
+  ]
+}

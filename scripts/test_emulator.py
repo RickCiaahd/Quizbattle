@@ -1,5 +1,7 @@
 """Integration test against Firebase emulators only. Execute via emulators:exec."""
-import json, random, time, urllib.parse, urllib.request, urllib.error, concurrent.futures
+import json, random, time, urllib.parse, urllib.request, urllib.error, concurrent.futures, os
+PLAYER_COUNT=int(os.environ.get("QB_TEST_PLAYERS","20"))
+assert 3<=PLAYER_COUNT<=30
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def request(method,url,body=None):
     data = None if body is None else json.dumps(body).encode()
@@ -22,30 +24,30 @@ def denied(res):
     assert res[0] in (401,403),res
 host=signup()
 assert ok(db(host,'GET','capabilities/typedAnswers')) is None
-with concurrent.futures.ThreadPoolExecutor(max_workers=13) as pool:
-    players=list(pool.map(lambda _:signup(), range(13)))
+with concurrent.futures.ThreadPoolExecutor(max_workers=PLAYER_COUNT) as pool:
+    players=list(pool.map(lambda _:signup(), range(PLAYER_COUNT)))
 pin=str(random.randint(100000,999999)); base='rooms/'+pin
 now=lambda:int(time.time()*1000)
 ok(db(host,'PUT',base+'/meta',{'owner':host[0],'title':'Test','mode':'solo','phase':'lobby','index':-1,'total':3,'createdAt':now()}))
 try:
-    with concurrent.futures.ThreadPoolExecutor(max_workers=13) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=PLAYER_COUNT) as pool:
         list(pool.map(lambda x:ok(db(x[1],'PUT',base+'/players/'+x[1][0],{'name':f'Giocatore {x[0]}','team':''})), enumerate(players)))
-    assert len(ok(db(host,'GET',base+'/players')))==13
+    assert len(ok(db(host,'GET',base+'/players')))==PLAYER_COUNT
     expelled=signup()
     ok(db(expelled,'PUT',base+'/players/'+expelled[0],{'name':'Espulso','team':''}))
     denied(db(players[0],'PATCH',base,{'players/'+expelled[0]:None,'kicked/'+expelled[0]:True}))
     ok(db(host,'PATCH',base,{'players/'+expelled[0]:None,'kicked/'+expelled[0]:True}))
     assert ok(db(expelled,'GET',base+'/kicked/'+expelled[0])) is True
     denied(db(expelled,'PUT',base+'/players/'+expelled[0],{'name':'Rientro','team':''}))
-    assert len(ok(db(host,'GET',base+'/players')))==13
+    assert len(ok(db(host,'GET',base+'/players')))==PLAYER_COUNT
     denied(db(players[0],'PATCH',base+'/meta',{'phase':'finished'}))
     denied(db(players[0],'GET','rooms'))
     start=now()
     ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':0,'question':{'id':'1','text':'Question?','options':['A','B','C','D'],'seconds':20},'startedAt':start,'deadline':start+20000}))
     def answer(p):return db(p,'PUT',base+'/submissions/0/'+p[0],{'choices':[0],'at':{'.sv':'timestamp'}})
-    with concurrent.futures.ThreadPoolExecutor(max_workers=13) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=PLAYER_COUNT) as pool:
         list(pool.map(lambda p:ok(answer(p)),players))
-    assert len(ok(db(host,'GET',base+'/submissions/0')))==13
+    assert len(ok(db(host,'GET',base+'/submissions/0')))==PLAYER_COUNT
     denied(db(players[0],'GET',base+'/submissions/0'))
     denied(db(players[0],'GET',base+'/submissions/0/'+players[1][0]))
     denied(answer(players[0]))
@@ -68,7 +70,7 @@ try:
     denied(db(players[0],'PUT',base+'/submissions/2/'+players[0][0],{'text':'12kg','at':{'.sv':'timestamp'}}))
     ok(db(players[0],'PUT',base+'/submissions/2/'+players[0][0],{'text':'-12,5','at':{'.sv':'timestamp'}}))
     ok(db(host,'PATCH',base+'/meta',{'phase':'reveal','solution':'-12,5'}))
-    print('PASS: 13 giocatori, risposte simultanee, testi e numeri, soluzione protetta, espulsione, accessi illeciti negati e pulizia stanza.')
+    print(f'PASS: {PLAYER_COUNT} giocatori, risposte simultanee, testi e numeri, soluzione protetta, espulsione, accessi illeciti negati e pulizia stanza.')
 finally:
     ok(db(host,'DELETE',base))
 
