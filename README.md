@@ -1,4 +1,4 @@
-# QuizBattle 1.0.0-rc.2 ⚡
+# QuizBattle 1.0.0-rc.3 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -182,7 +182,7 @@ Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nel
 
 ## 1.0 RC — collaudo prima del rilascio stabile
 
-La versione 1.0.0-rc.2 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+La versione 1.0.0-rc.3 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
 
 - Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
 - PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.
@@ -197,3 +197,17 @@ Per il test browser della RC, avvia `npm run build` e `npm run preview -- --host
 ### RC 2 — punteggio a squadre
 
 Automatico è il nuovo valore predefinito per le stanze a squadre: somma a parità di membri fra almeno due squadre partecipanti, media altrimenti. Le squadre vuote non contano. Il presentatore può sempre scegliere somma o media; il criterio effettivo viene memorizzato in Firebase insieme all’inizio della partita, usando lo schema esistente. La preferenza in sala d’attesa è locale al browser, come la configurazione del presentatore; le stanze già avviate non cambiano criterio.
+
+### RC 3 — importazione senza spoiler e da link
+
+In **Quiz → Crea / importa → Importa senza spoiler** puoi scegliere un Excel (.xlsx) o JSON QuizBattle, oppure incollare un link di importazione. L'app valida il contenuto e mostra soltanto titolo, categoria e numero di domande. Il salvataggio avviene solo premendo **Aggiungi alla libreria**; non viene aperto l'editor. L'importazione classica con modifica rimane disponibile. Gli ID sono rigenerati e non viene sovrascritto alcun quiz esistente. Per gli ospiti vale la normale libreria temporanea; con account verificato e nickname vale il salvataggio cloud esistente.
+
+Per generare un link da un JSON nativo, con Node.js 22+:
+
+```bash
+node scripts/create-import-link.mjs quiz.json
+```
+
+Il link contiene il JSON compresso gzip, Base64URL, nel frammento `#/import/v1.<payload>`. Non è un URL che scarica un file remoto: non invia il contenuto a un nuovo server. **Non è cifrato, privato o revocabile** e include le soluzioni; condividilo solo con chi può riceverle. Non pubblica nella Community e non garantisce anti-spoiler a chi decodifica il link. Il limite è 24.000 caratteri per token e 2 MB per il JSON decompresso, verificato durante la decompressione. Per link troppo lunghi, quiz ricchi di immagini o browser privi di DecompressionStream, usa il file JSON/XLSX con l'importazione senza spoiler. Nessuna nuova dipendenza o modifica delle regole Firebase.
+
+La build di verifica sui branch `rc/**` esegue anche il collaudo browser isolato; solo `main` pubblica su GitHub Pages.

@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-import io,wave,zipfile,os
+import io,wave,zipfile,os,json,gzip,base64
 BASE='http://127.0.0.1:4173/'
 # Start a local production preview on port 4173; no real backend or user data is used.
 with sync_playwright() as pw:
@@ -53,9 +53,50 @@ with sync_playwright() as pw:
  assert aggregation.input_value()=='average'
  aggregation.select_option('auto')
  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+ # File and link imports never show question text or correct answers and require confirmation.
+ fixture={'format':'quizbattle','version':1,'quiz':{'id':'foreign-id','title':'Importazione da file','category':'Test','questions':[{'id':'foreign-question','text':'SEGRETO-DOMANDA-25','options':['SEGRETO-RISPOSTA-25','Distrattore'],'correct':[0],'seconds':20}]}}
+ payload=json.dumps(fixture).encode()
+ p.goto(BASE+'#/new')
+ p.get_by_role('button',name='Importa senza spoiler',exact=True).click()
+ p.get_by_role('heading',name='Importa senza spoiler').wait_for()
+ p.get_by_label('File Excel / JSON').set_input_files({'name':'test.json','mimeType':'application/json','buffer':payload})
+ p.get_by_role('heading',name='Importazione da file').wait_for()
+ assert not p.get_by_text('SEGRETO-DOMANDA-25',exact=True).is_visible()
+ assert not p.get_by_text('SEGRETO-RISPOSTA-25',exact=True).is_visible()
+ assert p.evaluate("!JSON.parse(sessionStorage.getItem('qb-guest-quizzes')).some(q=>q.title==='Importazione da file')")
+ p.get_by_role('button',name='Aggiungi alla libreria').click()
+ p.get_by_role('heading',name='Importazione da file').wait_for()
+ assert p.evaluate("JSON.parse(sessionStorage.getItem('qb-guest-quizzes')).find(q=>q.title==='Importazione da file').id!=='foreign-id'")
+ assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+ # Verify a native Excel export can also be added without entering the editor.
+ p.get_by_role('button',name='Azioni per Test RC').click()
+ with p.expect_download(timeout=15000) as downloaded:p.get_by_role('button',name='Esporta Excel',exact=True).click()
+ file_path=downloaded.value.path()
+ p.goto(BASE+'#/import')
+ p.get_by_label('File Excel / JSON').set_input_files({'name':'test.xlsx','mimeType':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','buffer':open(file_path,'rb').read()})
+ p.get_by_role('button',name='Aggiungi alla libreria').wait_for(timeout=15000)
+ assert not p.get_by_role('textbox',name='Domanda',exact=True).is_visible()
+ p.get_by_role('button',name='Aggiungi alla libreria').click()
+ p.get_by_role('heading',name='I miei quiz').wait_for()
+ assert p.evaluate("JSON.parse(sessionStorage.getItem('qb-guest-quizzes')).filter(q=>q.title==='Test RC').length") == 2
+ fixture['quiz']['title']='Importazione da link'
+ token='v1.'+base64.urlsafe_b64encode(gzip.compress(json.dumps(fixture).encode())).decode().rstrip('=')
+ p.goto(BASE+'#/import/'+token)
+ p.get_by_role('heading',name='Importazione da link').wait_for()
+ assert not p.get_by_text('SEGRETO-DOMANDA-25',exact=True).is_visible()
+ assert not p.get_by_text('SEGRETO-RISPOSTA-25',exact=True).is_visible()
+ p.get_by_role('button',name='Aggiungi alla libreria').click()
+ p.get_by_role('heading',name='I miei quiz').wait_for()
+ assert p.get_by_role('heading',name='Importazione da link').is_visible()
+ assert '/import/' not in p.url
+ p.goto(BASE+'#/import/v1.AAAA')
+ p.get_by_text('Link di importazione non valido o incompleto.',exact=True).wait_for()
+ assert not p.get_by_role('button',name='Aggiungi alla libreria').is_visible()
+ p.get_by_role('button',name='Annulla',exact=True).click()
+ p.get_by_role('heading',name='I miei quiz').wait_for()
  # The install must have cached the compiled chunks, including the Excel module.
  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
- names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.2");return (await c.keys()).map(x=>x.url)}')
+ names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.3");return (await c.keys()).map(x=>x.url)}')
  assert any('exceljs' in x for x in names),names
  assert not any('firebase-config' in x for x in names),names
  # Open the untouched import guide and download the workbook with the network offline.
@@ -64,12 +105,12 @@ with sync_playwright() as pw:
  p.get_by_role('heading',name='Guida all’importazione').wait_for(timeout=15000)
  with p.expect_download(timeout=15000) as d:p.get_by_role('button',name='Scarica modello Excel').click()
  f=d.value.path();assert zipfile.is_zipfile(f)
- p.goto(BASE+'#/quiz');p.get_by_role('heading',name='Test RC').wait_for()
+ p.goto(BASE+'#/quiz');p.get_by_role('heading',name='Test RC').first.wait_for()
  c.set_offline(False)
  # Desktop and compact viewport width; navigate real app shell and help.
  p.set_viewport_size({'width':1366,'height':768})
  p.goto(BASE);p.get_by_role('heading',name='La sfida è aperta.').wait_for()
  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
  assert not errors,errors
- print('PASS: mobile PIN paste, help/search, editor and audio fixture, saving, service worker precache, offline Excel export, desktop layout')
+ print('PASS: mobile PIN paste, help/search, editor and audio fixture, saving, blind file and link imports, service worker precache, offline Excel export, desktop layout')
  b.close()
