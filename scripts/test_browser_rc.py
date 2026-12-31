@@ -108,6 +108,7 @@ with sync_playwright() as pw:
  p.get_by_role('button',name='Condividi selezionati',exact=True).click()
  p.get_by_role('heading',name='Condividi più quiz').wait_for()
  assert p.get_by_role('button',name='Crea link di gruppo',exact=True).is_disabled()
+ assert p.get_by_role('radio',name='Pubblica nella Community').is_disabled()
  assert not p.get_by_text('SEGRETO-DOMANDA-25',exact=True).is_visible()
  p.get_by_role('button',name='← I miei quiz',exact=True).click()
  p.get_by_role('button',name='Elimina selezionati',exact=True).wait_for()
@@ -126,7 +127,7 @@ with sync_playwright() as pw:
  p.get_by_role('heading',name='I miei quiz').wait_for()
  # The install must have cached the compiled chunks, including the Excel module.
  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
- names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.4");return (await c.keys()).map(x=>x.url)}')
+ names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.5");return (await c.keys()).map(x=>x.url)}')
  assert any('exceljs' in x for x in names),names
  assert not any('firebase-config' in x for x in names),names
  # Open the untouched import guide and download the workbook with the network offline.

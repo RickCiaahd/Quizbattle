@@ -114,14 +114,14 @@ export async function publishShare(quiz:Quiz,visibility:Visibility,description:s
  return info;
 }
 /** Publish every pack entry in a single root update; never leave partial shares. */
-export async function publishSharePack(quizzes:readonly Quiz[]){
+export async function publishSharePack(quizzes:readonly Quiz[],visibility:Visibility='link'){
  await requireSharing();
  const owner=uid;
  const author=await readNickname(owner);
  if(auth.currentUser?.uid!==owner||!auth.currentUser?.emailVerified||!author)throw Error('Per condividere serve un account verificato con nickname.');
  const existing=(await get(ref(db,'shareIndex/'+owner))).val() as Record<string,ShareInfo>|null;
  if(uid!==owner||auth.currentUser?.uid!==owner||!auth.currentUser?.emailVerified)throw Error('L’account è cambiato. Riprova.');
- const {infos,updates}=prepareSharePack(quizzes,existing,owner,author,now());
+ const {infos,updates}=prepareSharePack(quizzes,existing,owner,author,now(),visibility);
  await update(ref(db),updates);
  return infos;
 }

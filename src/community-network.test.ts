@@ -37,11 +37,22 @@ describe('Community Firebase SDK root updates',()=>{
    expect(changes).toMatchObject({['sharedQuizzes/'+info.owner+'/'+info.slot+'/'+info.token]:{info,quiz:expect.any(String)},['shareIndex/'+info.owner+'/'+info.slot]:info});
   }
  });
+ it('publishes the whole group to Community in one root update with matching individual entries',async()=>{
+  const infos=await publishSharePack([quiz,{...quiz,id:'local2',title:'Second'}],'public');
+  expect(infos.map(i=>i.slot)).toEqual(['s0','s1']);expect(server.update).toHaveBeenCalledTimes(1);
+  const [root,changes]=server.update.mock.calls[0];
+  expect(root.key).toBeNull();expect(root.parent).toBeNull();expect(Object.keys(changes as object)).toHaveLength(6);
+  for(const info of infos){
+   expect(info.visibility).toBe('public');
+   expect(changes).toMatchObject({['sharedQuizzes/'+info.owner+'/'+info.slot+'/'+info.token]:{info,quiz:expect.any(String)},['shareIndex/'+info.owner+'/'+info.slot]:info,['quizCatalog/'+info.owner+'_'+info.slot]:info});
+  }
+ });
  it('writes nothing if any quiz is invalid or there are insufficient free slots',async()=>{
   await expect(publishSharePack([quiz,{...quiz,id:'invalid',questions:[]}])).rejects.toThrow();
   const info:ShareInfo={owner:'owner123',slot:'s0',token:'a'.repeat(32),title:'Test',category:'',description:'',author:'test_user',publishedAt:123,count:1,visibility:'link'};
   setReads(Object.fromEntries(Array.from({length:9},(_,i)=>['s'+i,{...info,slot:'s'+i}])));
   await expect(publishSharePack([quiz,{...quiz,id:'local2'}])).rejects.toThrow('Slot disponibili: 1');
+  await expect(publishSharePack([quiz,{...quiz,id:'local2'}],'public')).rejects.toThrow('Slot disponibili: 1');
   expect(server.update).not.toHaveBeenCalled();
  });
  for(const visibility of ['public','link'] as const){

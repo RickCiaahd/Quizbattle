@@ -44,6 +44,18 @@ describe('Grouped sharing',()=>{
   for(const path of ['shared-pack/a/s0/abc/s1/def','shared-pack/a/s0/'+key.token,'shared-pack/a/s0/'+key.token+'/s1/'+second.token+'/extra','shared-pack/a/s0/'+key.token+'/s0/'+second.token])
    expect(()=>parseSharedLinkRoute(base+'#/'+path)).toThrow();
  });
+ it('prepares a public pack with one matching catalog entry per distinct slot',()=>{
+  const {infos,updates}=prepareSharePack([q,{...q,id:'second',title:'Second'}],null,key.owner,'test_user',123457,'public');
+  expect(infos.map(info=>info.visibility)).toEqual(['public','public']);
+  expect(Object.keys(updates)).toHaveLength(6);
+  for(const info of infos){
+   expect(updates['quizCatalog/'+info.owner+'_'+info.slot]).toEqual(info);
+   expect(updates['shareIndex/'+info.owner+'/'+info.slot]).toEqual(info);
+   const payload=updates['sharedQuizzes/'+info.owner+'/'+info.slot+'/'+info.token] as {info:typeof info;quiz:string};
+   expect(payload.info).toEqual(info);expect(importSharedQuiz(payload.quiz,info).title).toBe(info.title);
+  }
+  expect(()=>prepareSharePack([q,{...q,id:'bad',questions:[]}],null,key.owner,'test_user',123457,'public')).toThrow();
+ });
  it('prepares distinct free slots in one link-only patch with all content validated',()=>{
   const existing={s0:prepareShare(q,'public','',key,123456).info};
   const {infos,updates}=prepareSharePack([q,{...q,id:'second',title:'Second'}],existing,key.owner,'test_user',123457);

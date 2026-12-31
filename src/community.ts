@@ -40,7 +40,7 @@ export function sortedShares(data:Record<string,ShareInfo>|null|undefined):Share
  return Object.values(data??{}).filter(x=>x&&isShareKey(x)&&typeof x.title==='string'&&typeof x.category==='string'&&typeof x.description==='string'&&Number.isFinite(x.publishedAt)&&Number.isInteger(x.count)&&x.count>=1&&x.count<=100&&(x.visibility==='link'||x.visibility==='public')).sort((a,b)=>b.publishedAt-a.publishedAt||a.title.localeCompare(b.title,'it'));
 }
 
-/** A pack is a link to existing, individually revocable, link-only shares. */
+/** A pack references individually revocable shares, whether link-only or public. */
 export function sharePackRoute(keys:readonly ShareKey[]){
  if(keys.length<2||keys.length>SHARE_LIMIT||keys.some(k=>!isShareKey(k)||k.owner!==keys[0].owner)||new Set(keys.map(k=>k.slot)).size!==keys.length)throw Error('Pacchetto di quiz non valido.');
  return ['shared-pack',keys[0].owner,...keys.flatMap(k=>[k.slot,k.token])].join('/');
@@ -62,17 +62,18 @@ export function parseSharedLinkRoute(input:string):string{
  }catch{throw Error('Incolla un link di condivisione QuizBattle valido.');}
 }
 /** Preflight every quiz and reserve distinct free slots before any network write. */
-export function prepareSharePack(quizzes:readonly Quiz[],existing:Record<string,ShareInfo>|null|undefined,owner:string,author:string,now:number){
+export function prepareSharePack(quizzes:readonly Quiz[],existing:Record<string,ShareInfo>|null|undefined,owner:string,author:string,now:number,visibility:Visibility='link'){
  if(quizzes.length<2||quizzes.length>SHARE_LIMIT||new Set(quizzes.map(q=>q.id)).size!==quizzes.length)throw Error('Seleziona da 2 a 10 quiz distinti.');
  const free=SLOT_IDS.filter(slot=>!existing?.[slot]);
  if(quizzes.length>free.length)throw Error('Slot disponibili: '+free.length+'. Revoca una condivisione o esporta un backup.');
  const infos:ShareInfo[]=[],updates:Record<string,unknown>={};
  quizzes.forEach((quiz,i)=>{
   const key:ShareKey={owner,slot:free[i],token:createToken()};
-  const {info,json}=prepareShare(quiz,'link','',key,now);
+  const {info,json}=prepareShare(quiz,visibility,'',key,now);
   info.author=author;infos.push(info);
   updates['sharedQuizzes/'+owner+'/'+key.slot+'/'+key.token]={info,quiz:json};
   updates['shareIndex/'+owner+'/'+key.slot]=info;
+  if(visibility==='public')updates['quizCatalog/'+owner+'_'+key.slot]=info;
  });
  return {infos,updates};
 }

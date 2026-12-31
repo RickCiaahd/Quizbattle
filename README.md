@@ -1,4 +1,4 @@
-# QuizBattle 1.0.0-rc.4 ⚡
+# QuizBattle 1.0.0-rc.5 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -182,7 +182,7 @@ Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nel
 
 ## 1.0 RC — collaudo prima del rilascio stabile
 
-La versione 1.0.0-rc.4 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+La versione 1.0.0-rc.5 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
 
 - Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
 - PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.
@@ -216,7 +216,7 @@ La build di verifica sui branch `rc/**` esegue anche il collaudo browser isolato
 
 In **I miei quiz → Seleziona** spunta i quiz da gestire. La selezione rimane anche cambiando filtri; il contatore indica eventuali elementi fuori filtro. Puoi esportare i selezionati come **backup JSON** (Impostazioni → Backup dei quiz → Importa backup), eliminare i quiz selezionati con conferma oppure condividere fino a dieci quiz. Se ne scegli uno solo si apre la normale condivisione singola.
 
-**Condividi selezionati** crea un link di gruppo per più quiz, solo tramite link (non li pubblica nella Community). Serve un account verificato con nickname e uno slot libero per ogni quiz. Gli slot restano i dieci previsti dalle regole Firebase; se non bastano puoi revocare link esistenti o esportare il backup. Tutti i quiz sono validati prima di un singolo aggiornamento atomico alla radice del database: nessuna nuova regola, nodo, servizio o configurazione Firebase.
+**Condividi selezionati** crea un link di gruppo per più quiz. Dalla RC 5 la schermata permette di mantenere la visibilità solo tramite link (predefinita) oppure pubblicare tutti i quiz selezionati nella Community; ogni quiz pubblico appare come scheda individuale. La scelta richiede conferma esplicita, senza pubblicare automaticamente. Serve un account verificato con nickname e uno slot libero per ogni quiz. Gli slot restano i dieci previsti dalle regole Firebase; se non bastano puoi revocare link esistenti o esportare il backup. Tutti i quiz sono validati prima di un singolo aggiornamento atomico alla radice del database: nessuna nuova regola, nodo, servizio o configurazione Firebase. In modalità pubblica l’aggiornamento comprende anche le singole schede del catalogo `quizCatalog`; gli import tramite link di gruppo aggiornano i contatori pubblici per gli utenti verificati (best effort).
 
 Il collegamento `#/shared-pack/<owner>/<slot>/<token>/...` contiene soltanto i riferimenti alle singole condivisioni, non un nuovo oggetto di database. Il destinatario vede titolo, categoria e numero di domande e sceglie quali copie importare; l'importazione selezionata avviene in una sola operazione di libreria, nei limiti già esistenti. Se un link interno non è disponibile o è stato revocato, gli altri rimangono importabili. Ogni quiz resta gestibile da Community → Le mie condivisioni; conservare il collegamento di gruppo, perché non viene salvato come elemento separato. Revocare un quiz non cancella le copie già importate e cancellare il quiz locale non revoca i link. L'anti-spoiler riguarda l'interfaccia, non la crittografia.
 
