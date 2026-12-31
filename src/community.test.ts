@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {type Quiz} from './model';
-import {shareUrl,parseShareLink,shareRoute,prepareShare,importSharedQuiz,nextSlot,sortedShares,createToken,SLOT_IDS,sharePackRoute,sharePackUrl,parseSharePackRoute,parseSharedLinkRoute,prepareSharePack} from './community';
+import {shareUrl,parseShareLink,shareRoute,sharedHostRoute,parseSharedHostRoute,prepareShare,importSharedQuiz,nextSlot,sortedShares,createToken,SLOT_IDS,sharePackRoute,sharePackUrl,parseSharePackRoute,parseSharedLinkRoute,prepareSharePack} from './community';
 const q:Quiz={id:'local-secret-id',title:'Quiz esempio',category:'Cultura',favorite:true,updatedAt:123,questions:[{id:'secret-question-id',text:'Due più due?',options:['4','5'],correct:[0],seconds:20}]};
 const key={owner:'anonymousABC123',slot:'s0',token:'a'.repeat(32)};
 describe('Community',()=>{
@@ -9,6 +9,12 @@ describe('Community',()=>{
   expect(parseShareLink(shareUrl(key,'https://rickciaahd.github.io/Quizbattle/'))).toEqual(key);
   expect(()=>shareRoute({...key,slot:'s10'})).toThrow();
   for(const s of ['invalid','https://example.com/#/shared/a/s0/abc','https://example.com/#/shared/a/s0/'+key.token+'/extra'])expect(()=>parseShareLink(s)).toThrow();
+ });
+ it('round-trips the direct hosting route and rejects malformed share keys before fetching',()=>{
+  expect(sharedHostRoute(key)).toBe('setup-shared/'+key.owner+'/'+key.slot+'/'+key.token);
+  expect(parseSharedHostRoute(sharedHostRoute(key).split('/'))).toEqual(key);
+  for(const path of [shareRoute(key),'setup-shared/a/s0/abc',sharedHostRoute(key)+'/extra','setup-shared/a/s1'])expect(()=>parseSharedHostRoute(path.split('/'))).toThrow('Link per ospitare non valido.');
+  expect(()=>sharedHostRoute({...key,owner:'bad/path'})).toThrow();
  });
  it('creates a snapshot with correct answers but not local ids or preferences, then imports a separate editable copy',()=>{
   const {info,json}=prepareShare(q,'link','Descrizione',key,123456);

@@ -1,4 +1,4 @@
-# QuizBattle 1.0.0-rc.5 ⚡
+# QuizBattle 1.0.0-rc.6 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -78,6 +78,7 @@ La home ora offre PIN, Ospita, Crea quiz, I miei quiz, Allenati e ripresa rapida
 3. Ricarica QuizBattle.
 
 ### Community e link
+- Dalla RC 6 premi **Ospita** direttamente su una scheda in Community (Esplora, Preferiti o Le mie condivisioni), oppure **Ospita senza importare** nella pagina del quiz condiviso. Il percorso `#/setup-shared/<owner>/<slot>/<token>` carica e valida il quiz usando `fetchShare`, poi apre la configurazione esistente. Non scrive nella libreria, non consuma slot di condivisione o capienza della raccolta, non conta come importazione e non sblocca il voto. Funziona anche per gli ospiti; connessione necessaria. Prima della creazione della stanza lo snapshot rimane in memoria; il normale flusso di hosting ne conserva una copia tecnica per la ripresa della partita sul dispositivo originale, secondo le regole già previste per account e ospiti. I link revocati non sono caricabili; nessuna modifica alle regole Firebase.
 - In **I miei quiz**, apri il menu ⋮ di un quiz e scegli **Condividi**. Seleziona «Solo chi ha il link» (predefinito) o «Pubblica nella Community», inserisci una descrizione facoltativa e conferma di avere il diritto di condividere il contenuto.
 - Il link apre una copia statica del quiz (domande, risposte corrette, immagini). Chi riceve il link può importare una copia modificabile nella propria libreria. La condivisione non sincronizza le successive modifiche del quiz originale.
 - Community → Esplora mostra gli ultimi 50 quiz pubblici con ricerca e filtro categoria, senza scaricare il contenuto delle domande fino all’apertura. Community → Le mie condivisioni mostra i link creati dall’identità anonima corrente; puoi copiarli e revocarli. La revoca rimuove il contenuto e la scheda pubblica, ma non le copie già importate.
@@ -182,7 +183,7 @@ Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nel
 
 ## 1.0 RC — collaudo prima del rilascio stabile
 
-La versione 1.0.0-rc.5 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+La versione 1.0.0-rc.6 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
 
 - Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
 - PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.

@@ -121,13 +121,21 @@ with sync_playwright() as pw:
  assert not p.get_by_role('heading',name='Importazione da link').is_visible()
  assert p.get_by_role('heading',name='Test RC').first.is_visible()
  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+ # Invalid direct-host links cannot open setup or modify the library; valid offline links wait for connection.
+ before_host=p.evaluate("sessionStorage.getItem('qb-guest-quizzes')")
+ p.goto(BASE+'#/setup-shared/bad/s0/abc')
+ p.get_by_text('Link per ospitare non valido.',exact=True).wait_for()
+ assert not p.get_by_role('button',name='Crea sala d’attesa',exact=False).is_visible()
+ p.goto(BASE+'#/setup-shared/owner123/s0/'+'a'*32)
+ p.get_by_text('Attendi la connessione per caricare il quiz.',exact=True).wait_for()
+ assert p.evaluate("sessionStorage.getItem('qb-guest-quizzes')")==before_host
  p.goto(BASE+'#/shared-pack/bad/s0/abc')
  p.get_by_text('Link di gruppo non valido.',exact=True).wait_for()
  p.goto(BASE+'#/quiz')
  p.get_by_role('heading',name='I miei quiz').wait_for()
  # The install must have cached the compiled chunks, including the Excel module.
  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
- names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.5");return (await c.keys()).map(x=>x.url)}')
+ names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.6");return (await c.keys()).map(x=>x.url)}')
  assert any('exceljs' in x for x in names),names
  assert not any('firebase-config' in x for x in names),names
  # Open the untouched import guide and download the workbook with the network offline.

@@ -1,6 +1,6 @@
 import {afterAll,beforeAll,beforeEach,describe,expect,it,vi} from 'vitest';
 import type {Quiz} from './model';
-import type {ShareInfo} from './community';
+import {type ShareInfo,prepareShare} from './community';
 import type {DatabaseReference} from 'firebase/database';
 const server=vi.hoisted(()=>({
  user:{uid:'owner123',emailVerified:true,isAnonymous:false},
@@ -15,7 +15,7 @@ vi.mock('firebase/database',async importOriginal=>{
  const original=await importOriginal<typeof import('firebase/database')>();
  return {...original,get:server.get,update:server.update,onValue:vi.fn()};
 });
-import {connect,publishShare,publishSharePack,revokeShare} from './firebase';
+import {connect,publishShare,publishSharePack,revokeShare,fetchShare} from './firebase';
 const quiz:Quiz={id:'local',title:'Test Community',questions:[{id:'q',text:'Due più due?',options:['4','5'],correct:[0],seconds:20}]};
 function setReads(existing:Record<string,ShareInfo>|null=null){
  server.get.mockImplementation(async reference=>({val:()=>reference.key==='nickname'?'test_user':reference.key==='owner123'?existing:null}));
@@ -27,6 +27,20 @@ describe('Community Firebase SDK root updates',()=>{
  });
  afterAll(()=>vi.unstubAllGlobals());
  beforeEach(()=>{server.update.mockClear();server.get.mockClear();setReads();});
+ it('loads a share snapshot for direct hosting without database writes and rejects missing or mismatched content',async()=>{
+  const key={owner:'owner123',slot:'s0',token:'a'.repeat(32)};
+  for(const visibility of ['public','link'] as const){
+   const {info,json}=prepareShare(quiz,visibility,'',key,123);
+   server.get.mockImplementation(async reference=>({val:()=>reference.key===key.token?{info,quiz:json}:null}));
+   const shared=await fetchShare(key);
+   expect(shared.info.visibility).toBe(visibility);expect(shared.quiz.title).toBe(quiz.title);
+   expect(shared.quiz.questions[0].correct).toEqual([0]);expect(shared.quiz.id).not.toBe(quiz.id);
+   server.get.mockImplementation(async reference=>({val:()=>reference.key===key.token?{info:{...info,count:2},quiz:json}:null}));
+   await expect(fetchShare(key)).rejects.toThrow();
+  }
+  setReads();await expect(fetchShare(key)).rejects.toThrow('Quiz condiviso non trovato');
+  expect(server.update).not.toHaveBeenCalled();
+ });
  it('publishes a group with one atomic root update, no public catalog entries',async()=>{
   const infos=await publishSharePack([quiz,{...quiz,id:'local2',title:'Second'}]);
   expect(infos.map(i=>i.slot)).toEqual(['s0','s1']);expect(server.update).toHaveBeenCalledTimes(1);

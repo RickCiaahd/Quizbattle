@@ -14,6 +14,14 @@ const safeToken=/^[0-9a-f]{32}$/;
 export function isShareKey(key:ShareKey):boolean{return typeof key.owner==='string'&&typeof key.slot==='string'&&typeof key.token==='string'&&safeOwner.test(key.owner)&&safeSlot.test(key.slot)&&safeToken.test(key.token);}
 export function createToken():string{return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');}
 export function shareRoute(key:ShareKey){if(!isShareKey(key))throw Error('Link non valido.');return 'shared/'+key.owner+'/'+key.slot+'/'+key.token;}
+/** Direct hosting route: references the existing share, never an imported library ID. */
+export function sharedHostRoute(key:ShareKey){return 'setup-'+shareRoute(key);}
+export function parseSharedHostRoute(parts:readonly string[]):ShareKey{
+ const [kind,owner,slot,token]=parts;
+ const key={owner,slot,token};
+ if(parts.length!==4||kind!=='setup-shared'||!isShareKey(key))throw Error('Link per ospitare non valido.');
+ return key;
+}
 export function shareUrl(key:ShareKey,base=location.href.split('#')[0]){return base+'#/'+shareRoute(key);}
 export function parseShareLink(input:string):ShareKey{
  try{const hash=new URL(input.trim()).hash;const [kind,owner,slot,token,...extra]=(hash.startsWith('#/')?hash.slice(2):hash.slice(1)).split('/');const key={owner,slot,token};if(!extra.length&&kind==='shared'&&isShareKey(key))return key;}catch{}
