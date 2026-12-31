@@ -1,4 +1,5 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
+import {defaultTeams} from './teams';
 import {DEFAULT_SCORING,matchQuiz,publicQuestion,type Question,type Quiz,type Room} from './model';
 const dbMocks=vi.hoisted(()=>({
  update:vi.fn(async(_ref:unknown,_value:unknown)=>{}),
@@ -65,6 +66,21 @@ describe('Scoring settings synchronization',()=>{
   expect(fn({...room,phase:'reveal'})).toBeUndefined();
   dbMocks.runTransaction.mockResolvedValueOnce({committed:false});
   await expect(startMatch('123456',original)).rejects.toThrow('già iniziata');
+ });
+ it('locks the automatic team criterion in the first-round transaction after random assignment',async()=>{
+  for(const [count,expected] of [[4,'sum'],[5,'average']] as const){
+   vi.clearAllMocks();
+   const teamSettings={...defaultTeams(2),assignment:'random' as const};
+   const room:Room={owner:'host',title:quiz.title,mode:'team',phase:'lobby',index:-1,total:1,createdAt:1000,teamSettings};
+   const players=Object.fromEntries(Array.from({length:count},(_,i)=>['p'+i,{name:'P'+i,team:'pending'}]));
+   dbMocks.get.mockResolvedValueOnce({val:()=>players} as unknown as Awaited<ReturnType<typeof dbMocks.get>>);
+   await startMatch('123456',quiz,teamSettings,'auto');
+   expect(dbMocks.update.mock.calls[0]).toEqual(['rooms/123456/meta',{joinClosed:true}]);
+   expect(dbMocks.update.mock.calls[1][0]).toBe('rooms/123456');
+   const fn=dbMocks.runTransaction.mock.calls.at(-1)![1];
+   expect(fn(room)).toMatchObject({phase:'question',teamSettings:{aggregation:expected}});
+   expect(fn({...room,phase:'question'})).toBeUndefined();
+  }
  });
  it('grades all players using the saved room settings',async()=>{
   const room:Room={owner:'host',title:quiz.title,mode:'solo',phase:'question',index:0,total:1,createdAt:1000,startedAt:1000,scoring:rules};

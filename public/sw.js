@@ -1,5 +1,5 @@
 // Built with a version-specific list of assets by scripts/copy-rules.mjs.
-const CACHE='quizbattle-v1.0.0-rc.1';
+const CACHE='quizbattle-v1.0.0-rc.2';
 const PRECACHE=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png']; /* BUILD_PRECACHE */
 const scope=new URL(self.registration.scope);
 const urlFor=path=>new URL(path,scope).href;

@@ -1,4 +1,5 @@
 import type {Room} from './model';
+import {teamAggregationKey} from './teams';
 
 export type SavedHost={pin:string;title:string};
 export type ManagedRoom=SavedHost & {status:'open'|'finished'|'unavailable';room?:Room;reason?:string};
@@ -21,6 +22,7 @@ export function savedHosts(storage:Storage):SavedHost[]{
 }
 export function forgetHost(storage:Storage,pin:string){
  storage.removeItem(HOST_PREFIX+pin);
+ storage.removeItem(teamAggregationKey(pin));
  for(const key of ['qb-last-host','qb-last-play']){
   if(storage.getItem(key)===JSON.stringify(pin))storage.removeItem(key);
  }

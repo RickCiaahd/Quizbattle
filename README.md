@@ -1,4 +1,4 @@
-# QuizBattle 1.0.0-rc.1 ⚡
+# QuizBattle 1.0.0-rc.2 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -182,7 +182,7 @@ Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nel
 
 ## 1.0 RC — collaudo prima del rilascio stabile
 
-La versione 1.0.0-rc.1 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+La versione 1.0.0-rc.2 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
 
 - Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
 - PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.
@@ -193,3 +193,7 @@ La versione 1.0.0-rc.1 è una release candidate, non ancora la 1.0 stabile. Non 
 Per la versione stabile, verificare almeno una partita su dispositivi fisici Android, iOS e TV/Fire Stick, incluso audio, riconnessione, classifica, premi, importazione Excel/JSON e salvataggio cloud. I test su emulatori e browser non sostituiscono il collaudo sui dispositivi reali.
 
 Per il test browser della RC, avvia `npm run build` e `npm run preview -- --host 127.0.0.1 --port 4173`. In un altro terminale, con Python, Playwright e Chromium installati, avvia `python scripts/test_browser_rc.py` (facoltativamente imposta `CHROMIUM_PATH`). Il test isola la configurazione Firebase, blocca le richieste remote e usa un file WAV di silenzio generato localmente per verificare l'anteprima.
+
+### RC 2 — punteggio a squadre
+
+Automatico è il nuovo valore predefinito per le stanze a squadre: somma a parità di membri fra almeno due squadre partecipanti, media altrimenti. Le squadre vuote non contano. Il presentatore può sempre scegliere somma o media; il criterio effettivo viene memorizzato in Firebase insieme all’inizio della partita, usando lo schema esistente. La preferenza in sala d’attesa è locale al browser, come la configurazione del presentatore; le stanze già avviate non cambiano criterio.

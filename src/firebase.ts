@@ -4,7 +4,7 @@ import {buildRoundReport,type RoundReport} from './report';
 import {mediaBeforeTimer} from './questionMedia';
 import {type Account,type CloudData,nicknameOf} from './account';
 import {type ShareKey,type ShareInfo,type Visibility,CATALOG_LIMIT,createToken,nextSlot,prepareShare,importSharedQuiz,isShareKey,sortedShares} from './community';
-import {type TeamSettings,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
+import {type TeamSettings,type TeamAggregation,type TeamAggregationChoice,resolveTeamAggregation,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
 import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator,onIdTokenChanged,linkWithCredential,EmailAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,type Auth,type User} from 'firebase/auth';
 import {getDatabase,connectDatabaseEmulator,ref,onValue,get,set,update,runTransaction,serverTimestamp,query,orderByChild,limitToLast,equalTo,type Database} from 'firebase/database';
@@ -48,27 +48,31 @@ export async function assignTeams(pin:string,assignments:Record<string,string>){
  if(!Object.keys(assignments).length)return;
  await update(ref(db,'rooms/'+pin),Object.fromEntries(Object.entries(assignments).map(([id,team])=>['players/'+id+'/team',team])));
 }
-export async function startMatch(pin:string,original:Quiz,teamSettings?:TeamSettings){
+export async function startMatch(pin:string,original:Quiz,teamSettings?:TeamSettings,choice:TeamAggregationChoice=teamSettings?.aggregation??'average'){
  if(teamSettings){
   await update(ref(db,'rooms/'+pin+'/meta'),{joinClosed:true});
   try{
    const players=(await get(ref(db,'rooms/'+pin+'/players'))).val() as Record<string,Player>|null;
    if(!players||!Object.keys(players).length)throw Error('Nessun giocatore presente.');
-   if(teamSettings.assignment==='random')await assignTeams(pin,balancedAssignments(players,teamSettings));
+   if(teamSettings.assignment==='random'){
+    const assignments=balancedAssignments(players,teamSettings);
+    await assignTeams(pin,assignments);
+    for(const [id,team] of Object.entries(assignments))players[id]={...players[id],team};
+   }
    else if(Object.values(players).some(p=>!teamSettings.teams[p.team]||p.team===PENDING_TEAM))throw Error('Assegna tutti i giocatori a una squadra prima di iniziare.');
-   await startRoundOne(pin,original);
+   await startRoundOne(pin,original,resolveTeamAggregation(choice,teamSettings,players));
   }catch(e){await update(ref(db,'rooms/'+pin+'/meta'),{joinClosed:false}).catch(()=>{});throw e;}
   return;
  }
  await startRoundOne(pin,original);
 }
-async function startRoundOne(pin:string,original:Quiz){
+async function startRoundOne(pin:string,original:Quiz,aggregation?:TeamAggregation){
  const result=await runTransaction(ref(db,'rooms/'+pin+'/meta'),(current:Room|null)=>{
   if(!current||current.phase!=='lobby')return undefined;
   const shuffle=resolveShuffle(current.shuffle);
   const q=matchQuiz(original,shuffle).questions[0];
   const start=Math.round(now());
-  return {...current,shuffle,...roundFields(q,0,current.scoring,start,current.flow)};
+  return {...current,shuffle,...(current.teamSettings&&aggregation?{teamSettings:{...current.teamSettings,aggregation}}:{}),...roundFields(q,0,current.scoring,start,current.flow)};
  },{applyLocally:false});
  if(!result.committed)throw Error('La partita è già iniziata o non è più disponibile.');
 }

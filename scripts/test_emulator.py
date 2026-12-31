@@ -113,7 +113,9 @@ for assignment in ('free','manual','random'):
         ok(db(host,'PATCH',base+'/meta',{'joinClosed':True}))
         denied(db(late,'PUT',base+'/players/'+late[0],{'name':'Late','team':initial}))
         start=now()
-        ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':0,'question':{'id':'1','text':'Question?','options':['A','B'],'seconds':20},'startedAt':start,'deadline':start+20000}))
+        ok(db(host,'PATCH',base+'/meta',{'phase':'question','index':0,'question':{'id':'1','text':'Question?','options':['A','B'],'seconds':20},'startedAt':start,'deadline':start+20000,'teamSettings/aggregation':'sum'}))
+        assert ok(db(p,'GET',base+'/meta'))['teamSettings']['aggregation']=='sum'
+        denied(db(p,'PATCH',base+'/meta',{'teamSettings/aggregation':'average'}))
         denied(db(host,'PATCH',base+'/players/'+p[0],{'team':'t2'}))
         ok(db(p,'PUT',base+'/submissions/0/'+p[0],{'choices':[0],'at':{'.sv':'timestamp'}}))
     finally:

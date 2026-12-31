@@ -41,9 +41,21 @@ with sync_playwright() as pw:
  p.get_by_text('Riproduzione completata.',exact=True).wait_for(timeout=10000)
  p.get_by_role('button',name='Salva quiz',exact=True).click()
  p.get_by_role('heading',name='Test RC').wait_for(timeout=8000)
+ # New team games default to automatic scoring; all three options remain selectable.
+ quiz_id=p.evaluate("JSON.parse(sessionStorage.getItem('qb-guest-quizzes')).find(q=>q.title==='Test RC').id")
+ p.goto(BASE+'#/setup/'+quiz_id)
+ p.get_by_role('button',name='A squadre',exact=False).click()
+ aggregation=p.get_by_label('Punteggio squadra',exact=False)
+ assert aggregation.input_value()=='auto'
+ aggregation.select_option('sum')
+ assert aggregation.input_value()=='sum'
+ aggregation.select_option('average')
+ assert aggregation.input_value()=='average'
+ aggregation.select_option('auto')
+ assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
  # The install must have cached the compiled chunks, including the Excel module.
  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
- names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.1");return (await c.keys()).map(x=>x.url)}')
+ names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.2");return (await c.keys()).map(x=>x.url)}')
  assert any('exceljs' in x for x in names),names
  assert not any('firebase-config' in x for x in names),names
  # Open the untouched import guide and download the workbook with the network offline.
