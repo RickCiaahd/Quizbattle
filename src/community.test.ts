@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {type Quiz} from './model';
-import {shareUrl,parseShareLink,shareRoute,prepareShare,importSharedQuiz,nextSlot,sortedShares,createToken,SLOT_IDS} from './community';
+import {shareUrl,parseShareLink,shareRoute,prepareShare,importSharedQuiz,nextSlot,sortedShares,createToken,SLOT_IDS,sharePackRoute,sharePackUrl,parseSharePackRoute,parseSharedLinkRoute,prepareSharePack} from './community';
 const q:Quiz={id:'local-secret-id',title:'Quiz esempio',category:'Cultura',favorite:true,updatedAt:123,questions:[{id:'secret-question-id',text:'Due più due?',options:['4','5'],correct:[0],seconds:20}]};
 const key={owner:'anonymousABC123',slot:'s0',token:'a'.repeat(32)};
 describe('Community',()=>{
@@ -24,5 +24,41 @@ describe('Community',()=>{
   expect(nextSlot({s0:info})).toBe('s1');
   expect(()=>nextSlot(Object.fromEntries(SLOT_IDS.map(slot=>[slot,{...info,slot}])))).toThrow();
   expect(sortedShares({a:info,b:{...info,slot:'s1',publishedAt:200000}}).map(x=>x.slot)).toEqual(['s1','s0']);
+ });
+});
+
+describe('Grouped sharing',()=>{
+ const second={...key,slot:'s1',token:'b'.repeat(32)};
+ const base='https://rickciaahd.github.io/Quizbattle/';
+ it('round-trips an ordered group of distinct slots for one owner, preserving existing links',()=>{
+  const keys=[key,second];
+  expect(parseSharePackRoute(sharePackRoute(keys).split('/'))).toEqual(keys);
+  expect(parseSharedLinkRoute(sharePackUrl(keys,base))).toBe(sharePackRoute(keys));
+  expect(parseSharedLinkRoute(shareUrl(key,base))).toBe(shareRoute(key));
+  const ten=SLOT_IDS.map(slot=>({...key,slot}));
+  expect(parseSharePackRoute(sharePackRoute(ten).split('/'))).toEqual(ten);
+ });
+ it('rejects malformed, duplicate, mixed-owner, empty and oversized group links',()=>{
+  for(const keys of [[],[key],[key,key],[key,{...second,owner:'another'}],[key,{...second,token:'bad'}],Array.from({length:11},()=>key)])
+   expect(()=>sharePackRoute(keys)).toThrow();
+  for(const path of ['shared-pack/a/s0/abc/s1/def','shared-pack/a/s0/'+key.token,'shared-pack/a/s0/'+key.token+'/s1/'+second.token+'/extra','shared-pack/a/s0/'+key.token+'/s0/'+second.token])
+   expect(()=>parseSharedLinkRoute(base+'#/'+path)).toThrow();
+ });
+ it('prepares distinct free slots in one link-only patch with all content validated',()=>{
+  const existing={s0:prepareShare(q,'public','',key,123456).info};
+  const {infos,updates}=prepareSharePack([q,{...q,id:'second',title:'Second'}],existing,key.owner,'test_user',123457);
+  expect(infos.map(i=>i.slot)).toEqual(['s1','s2']);
+  expect(Object.keys(updates)).toHaveLength(4);
+  for(const info of infos){
+   expect(info.visibility).toBe('link');expect(info.author).toBe('test_user');
+   expect(updates['shareIndex/'+info.owner+'/'+info.slot]).toEqual(info);
+   const payload=updates['sharedQuizzes/'+info.owner+'/'+info.slot+'/'+info.token] as {info:typeof info;quiz:string};
+   expect(importSharedQuiz(payload.quiz,info).title).toBe(info.title);
+  }
+  expect(Object.keys(updates).some(k=>k.startsWith('quizCatalog/'))).toBe(false);
+  expect(()=>prepareSharePack([q,q],null,key.owner,'test_user',123457)).toThrow();
+  expect(()=>prepareSharePack([q,{...q,id:'bad',questions:[]}],null,key.owner,'test_user',123457)).toThrow();
+  const nine=Object.fromEntries(SLOT_IDS.slice(0,9).map(slot=>[slot,{...existing.s0,slot}]));
+  expect(()=>prepareSharePack([q,{...q,id:'second'}],nine,key.owner,'test_user',123457)).toThrow('Slot disponibili: 1');
  });
 });

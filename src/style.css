@@ -178,3 +178,21 @@ button:hover:not(:disabled):not(.ghost):not(.answer){background:color-mix(in srg
 .import-page form,.import-summary{display:grid;gap:12px;min-width:0}
 .import-page input{min-width:0;max-width:100%}
 .import-summary h2,.import-summary p{margin:0}
+
+/* Bulk selection and link-only share packs. Keep native controls keyboard/touch accessible. */
+.library-toolbar{flex-wrap:wrap;gap:8px}
+.library-toolbar>.actions{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.bulk-toolbar{display:grid;gap:12px;margin:0 0 16px}
+.bulk-toolbar>.split,.bulk-toolbar>.actions{flex-wrap:wrap;gap:8px;margin:0}
+.bulk-toolbar p{margin:0}
+.bulk-check{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;min-width:0}
+.bulk-check input[type=checkbox]{flex:0 0 auto;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--lime)}
+.bulk-check span{min-width:0;overflow-wrap:anywhere}
+.quiz-select{padding:4px 0}
+.bulk-selected{outline:2px solid var(--lime);outline-offset:-2px}
+.bulk-pack-list{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+.bulk-pack-list li{padding:10px 12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.bulk-pack-list strong,.bulk-pack-list small{display:block;overflow-wrap:anywhere}
+.bulk-pack-list small{color:var(--muted)}
+.bulk-result{display:grid;gap:12px}
+@media(max-width:700px){.bulk-toolbar .actions>button{flex:1 1 125px}.bulk-toolbar>.split{align-items:flex-start}.library-toolbar>.actions{flex:1 1 100%}}

@@ -3,7 +3,7 @@ import {activeElapsed,remainingMs,resumeWindow,resolveFlow,type FlowSettings} fr
 import {buildRoundReport,type RoundReport} from './report';
 import {mediaBeforeTimer} from './questionMedia';
 import {type Account,type CloudData,nicknameOf} from './account';
-import {type ShareKey,type ShareInfo,type Visibility,CATALOG_LIMIT,createToken,nextSlot,prepareShare,importSharedQuiz,isShareKey,sortedShares} from './community';
+import {type ShareKey,type ShareInfo,type Visibility,CATALOG_LIMIT,createToken,nextSlot,prepareShare,prepareSharePack,importSharedQuiz,isShareKey,sortedShares} from './community';
 import {type TeamSettings,type TeamAggregation,type TeamAggregationChoice,resolveTeamAggregation,validateTeams,balancedAssignments,PENDING_TEAM} from './teams';
 import {initializeApp,type FirebaseOptions} from 'firebase/app';
 import {getAuth,signInAnonymously,browserLocalPersistence,setPersistence,connectAuthEmulator,onIdTokenChanged,linkWithCredential,EmailAuthProvider,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,reload,type Auth,type User} from 'firebase/auth';
@@ -112,6 +112,18 @@ export async function publishShare(quiz:Quiz,visibility:Visibility,description:s
  if(visibility==='public')updates['quizCatalog/'+uid+'_'+key.slot]=info;
  await update(ref(db),updates);
  return info;
+}
+/** Publish every pack entry in a single root update; never leave partial shares. */
+export async function publishSharePack(quizzes:readonly Quiz[]){
+ await requireSharing();
+ const owner=uid;
+ const author=await readNickname(owner);
+ if(auth.currentUser?.uid!==owner||!auth.currentUser?.emailVerified||!author)throw Error('Per condividere serve un account verificato con nickname.');
+ const existing=(await get(ref(db,'shareIndex/'+owner))).val() as Record<string,ShareInfo>|null;
+ if(uid!==owner||auth.currentUser?.uid!==owner||!auth.currentUser?.emailVerified)throw Error('L’account è cambiato. Riprova.');
+ const {infos,updates}=prepareSharePack(quizzes,existing,owner,author,now());
+ await update(ref(db),updates);
+ return infos;
 }
 export async function fetchShare(key:ShareKey){
  if(!isShareKey(key))throw Error('Link non valido.');

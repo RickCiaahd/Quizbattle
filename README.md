@@ -1,4 +1,4 @@
-# QuizBattle 1.0.0-rc.3 ⚡
+# QuizBattle 1.0.0-rc.4 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -182,7 +182,7 @@ Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nel
 
 ## 1.0 RC — collaudo prima del rilascio stabile
 
-La versione 1.0.0-rc.3 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+La versione 1.0.0-rc.4 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
 
 - Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
 - PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.
@@ -211,3 +211,13 @@ node scripts/create-import-link.mjs quiz.json
 Il link contiene il JSON compresso gzip, Base64URL, nel frammento `#/import/v1.<payload>`. Non è un URL che scarica un file remoto: non invia il contenuto a un nuovo server. **Non è cifrato, privato o revocabile** e include le soluzioni; condividilo solo con chi può riceverle. Non pubblica nella Community e non garantisce anti-spoiler a chi decodifica il link. Il limite è 24.000 caratteri per token e 2 MB per il JSON decompresso, verificato durante la decompressione. Per link troppo lunghi, quiz ricchi di immagini o browser privi di DecompressionStream, usa il file JSON/XLSX con l'importazione senza spoiler. Nessuna nuova dipendenza o modifica delle regole Firebase.
 
 La build di verifica sui branch `rc/**` esegue anche il collaudo browser isolato; solo `main` pubblica su GitHub Pages.
+
+### RC 4 — selezione multipla e condivisione di gruppo
+
+In **I miei quiz → Seleziona** spunta i quiz da gestire. La selezione rimane anche cambiando filtri; il contatore indica eventuali elementi fuori filtro. Puoi esportare i selezionati come **backup JSON** (Impostazioni → Backup dei quiz → Importa backup), eliminare i quiz selezionati con conferma oppure condividere fino a dieci quiz. Se ne scegli uno solo si apre la normale condivisione singola.
+
+**Condividi selezionati** crea un link di gruppo per più quiz, solo tramite link (non li pubblica nella Community). Serve un account verificato con nickname e uno slot libero per ogni quiz. Gli slot restano i dieci previsti dalle regole Firebase; se non bastano puoi revocare link esistenti o esportare il backup. Tutti i quiz sono validati prima di un singolo aggiornamento atomico alla radice del database: nessuna nuova regola, nodo, servizio o configurazione Firebase.
+
+Il collegamento `#/shared-pack/<owner>/<slot>/<token>/...` contiene soltanto i riferimenti alle singole condivisioni, non un nuovo oggetto di database. Il destinatario vede titolo, categoria e numero di domande e sceglie quali copie importare; l'importazione selezionata avviene in una sola operazione di libreria, nei limiti già esistenti. Se un link interno non è disponibile o è stato revocato, gli altri rimangono importabili. Ogni quiz resta gestibile da Community → Le mie condivisioni; conservare il collegamento di gruppo, perché non viene salvato come elemento separato. Revocare un quiz non cancella le copie già importate e cancellare il quiz locale non revoca i link. L'anti-spoiler riguarda l'interfaccia, non la crittografia.
+
+I backup non richiedono un account e mantengono le immagini. Rispetta il limite di 500 quiz e 8 MB per file e i limiti della libreria di destinazione (per account cloud, massimo 100 quiz e 2 milioni di caratteri JSON). Non distribuire contenuti per cui non hai diritto di condivisione.

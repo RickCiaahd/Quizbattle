@@ -40,9 +40,10 @@ export function sanitizeImportedQuiz(raw:Quiz):Quiz{
  }))},false);
 }
 
-export function exportBackup(quizzes:Quiz[]){
+export function exportBackup(quizzes:Quiz[],filename='QuizBattle-backup.json'){
  const data=JSON.stringify({format:'quizbattle-backup',version:1,quizzes});
- const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='QuizBattle-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ if(quizzes.length>500||new Blob([data]).size>8*1024*1024)throw Error('Backup troppo grande (massimo 500 quiz e 8 MB). Seleziona meno quiz.');
+ const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export async function importBackup(file:File):Promise<Quiz[]>{
  if(file.size>8*1024*1024)throw Error('Backup troppo grande (massimo 8 MB).');

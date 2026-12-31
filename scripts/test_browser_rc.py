@@ -94,9 +94,39 @@ with sync_playwright() as pw:
  assert not p.get_by_role('button',name='Aggiungi alla libreria').is_visible()
  p.get_by_role('button',name='Annulla',exact=True).click()
  p.get_by_role('heading',name='I miei quiz').wait_for()
+ # Select two quizzes through different filters, export the exact selection, and confirm deletion.
+ p.get_by_role('button',name='Seleziona',exact=True).click()
+ p.get_by_role('checkbox',name='Seleziona Importazione da file',exact=True).check()
+ p.get_by_role('textbox',name='Cerca',exact=True).fill('Importazione da link')
+ p.get_by_role('checkbox',name='Seleziona Importazione da link',exact=True).check()
+ assert p.get_by_text('2 selezionati · 1 fuori filtro',exact=True).is_visible()
+ p.get_by_role('textbox',name='Cerca',exact=True).fill('')
+ with p.expect_download(timeout=15000) as selected_download:p.get_by_role('button',name='Esporta selezionati',exact=True).click()
+ with open(selected_download.value.path(),encoding='utf-8') as selected_file: backup=json.load(selected_file)
+ assert backup['format']=='quizbattle-backup'
+ assert sorted(q['title'] for q in backup['quizzes'])==['Importazione da file','Importazione da link']
+ p.get_by_role('button',name='Condividi selezionati',exact=True).click()
+ p.get_by_role('heading',name='Condividi più quiz').wait_for()
+ assert p.get_by_role('button',name='Crea link di gruppo',exact=True).is_disabled()
+ assert not p.get_by_text('SEGRETO-DOMANDA-25',exact=True).is_visible()
+ p.get_by_role('button',name='← I miei quiz',exact=True).click()
+ p.get_by_role('button',name='Elimina selezionati',exact=True).wait_for()
+ p.once('dialog',lambda dialog:dialog.dismiss())
+ p.get_by_role('button',name='Elimina selezionati',exact=True).click()
+ assert p.get_by_role('heading',name='Importazione da file').is_visible()
+ p.once('dialog',lambda dialog:dialog.accept())
+ p.get_by_role('button',name='Elimina selezionati',exact=True).click()
+ assert not p.get_by_role('heading',name='Importazione da file').is_visible()
+ assert not p.get_by_role('heading',name='Importazione da link').is_visible()
+ assert p.get_by_role('heading',name='Test RC').first.is_visible()
+ assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+ p.goto(BASE+'#/shared-pack/bad/s0/abc')
+ p.get_by_text('Link di gruppo non valido.',exact=True).wait_for()
+ p.goto(BASE+'#/quiz')
+ p.get_by_role('heading',name='I miei quiz').wait_for()
  # The install must have cached the compiled chunks, including the Excel module.
  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
- names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.3");return (await c.keys()).map(x=>x.url)}')
+ names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.4");return (await c.keys()).map(x=>x.url)}')
  assert any('exceljs' in x for x in names),names
  assert not any('firebase-config' in x for x in names),names
  # Open the untouched import guide and download the workbook with the network offline.

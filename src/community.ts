@@ -39,3 +39,40 @@ export function importSharedQuiz(json:string,info?:ShareInfo):Quiz{
 export function sortedShares(data:Record<string,ShareInfo>|null|undefined):ShareInfo[]{
  return Object.values(data??{}).filter(x=>x&&isShareKey(x)&&typeof x.title==='string'&&typeof x.category==='string'&&typeof x.description==='string'&&Number.isFinite(x.publishedAt)&&Number.isInteger(x.count)&&x.count>=1&&x.count<=100&&(x.visibility==='link'||x.visibility==='public')).sort((a,b)=>b.publishedAt-a.publishedAt||a.title.localeCompare(b.title,'it'));
 }
+
+/** A pack is a link to existing, individually revocable, link-only shares. */
+export function sharePackRoute(keys:readonly ShareKey[]){
+ if(keys.length<2||keys.length>SHARE_LIMIT||keys.some(k=>!isShareKey(k)||k.owner!==keys[0].owner)||new Set(keys.map(k=>k.slot)).size!==keys.length)throw Error('Pacchetto di quiz non valido.');
+ return ['shared-pack',keys[0].owner,...keys.flatMap(k=>[k.slot,k.token])].join('/');
+}
+export function sharePackUrl(keys:readonly ShareKey[],base=location.href.split('#')[0]){return base+'#/'+sharePackRoute(keys);}
+export function parseSharePackRoute(parts:readonly string[]):ShareKey[]{
+ if(parts[0]!=='shared-pack'||parts.length<6||parts.length>2+SHARE_LIMIT*2||parts.length%2!==0)throw Error('Link di gruppo non valido.');
+ const keys:ShareKey[]=[];
+ for(let i=2;i<parts.length;i+=2)keys.push({owner:parts[1],slot:parts[i],token:parts[i+1]});
+ sharePackRoute(keys);
+ return keys;
+}
+export function parseSharedLinkRoute(input:string):string{
+ try{return shareRoute(parseShareLink(input));}catch{}
+ try{
+  const url=new URL(input.trim());
+  if(!['http:','https:'].includes(url.protocol)||!url.hash.startsWith('#/'))throw Error();
+  return sharePackRoute(parseSharePackRoute(url.hash.slice(2).split('/')));
+ }catch{throw Error('Incolla un link di condivisione QuizBattle valido.');}
+}
+/** Preflight every quiz and reserve distinct free slots before any network write. */
+export function prepareSharePack(quizzes:readonly Quiz[],existing:Record<string,ShareInfo>|null|undefined,owner:string,author:string,now:number){
+ if(quizzes.length<2||quizzes.length>SHARE_LIMIT||new Set(quizzes.map(q=>q.id)).size!==quizzes.length)throw Error('Seleziona da 2 a 10 quiz distinti.');
+ const free=SLOT_IDS.filter(slot=>!existing?.[slot]);
+ if(quizzes.length>free.length)throw Error('Slot disponibili: '+free.length+'. Revoca una condivisione o esporta un backup.');
+ const infos:ShareInfo[]=[],updates:Record<string,unknown>={};
+ quizzes.forEach((quiz,i)=>{
+  const key:ShareKey={owner,slot:free[i],token:createToken()};
+  const {info,json}=prepareShare(quiz,'link','',key,now);
+  info.author=author;infos.push(info);
+  updates['sharedQuizzes/'+owner+'/'+key.slot+'/'+key.token]={info,quiz:json};
+  updates['shareIndex/'+owner+'/'+key.slot]=info;
+ });
+ return {infos,updates};
+}
