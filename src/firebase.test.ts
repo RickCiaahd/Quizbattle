@@ -89,6 +89,12 @@ describe('Scoring settings synchronization',()=>{
    alice:expect.objectContaining({score:2000,gain:2000,streak:0}),bob:expect.objectContaining({score:-250,gain:-250}),carol:expect.objectContaining({score:0,gain:0})
   },stats:expect.objectContaining({correctCount:1,answered:2,total:3})}));
  });
+ it('writes synchronized future timestamps for optional preparation, without shortening the answer time',async()=>{
+  await startQuestion('123456',quiz,0,rules,undefined,{notice:3,reading:5});
+  const patch=dbMocks.update.mock.calls.at(-1)![1] as {questionAt:number;startedAt:number;deadline:number};
+  expect(patch.startedAt-patch.questionAt).toBe(5000);expect(patch.deadline-patch.startedAt).toBe(20000);
+  expect(patch.questionAt).toBeGreaterThan(Date.now());
+ });
  it('parks a media round with no deadline, then opens the timer exactly once',async()=>{
   const clip:Quiz={...quiz,questions:[{...question,media:{kind:'audio',url:'https://example.com/clip.wav',start:0,end:15,timing:'after'}}]};
   await startQuestion('123456',clip,0);

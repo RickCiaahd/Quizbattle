@@ -1,4 +1,4 @@
-# QuizBattle 1.0.0-rc.6 ⚡
+# QuizBattle 1.0.0-rc.7 ⚡
 
 Quiz multiplayer originale, in italiano, con React, TypeScript, Vite, PWA e Firebase Realtime Database. Il progetto non richiede un server a pagamento.
 
@@ -183,7 +183,7 @@ Il riepilogo personale registra i turni osservati sullo stesso dispositivo e nel
 
 ## 1.0 RC — collaudo prima del rilascio stabile
 
-La versione 1.0.0-rc.6 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
+La versione 1.0.0-rc.7 è una release candidate, non ancora la 1.0 stabile. Non richiede modifiche alle regole Firebase 0.9, migrazioni dati, nuovi provider o servizi a pagamento. È mantenuto il logo a fulmine già riconoscibile sulle installazioni: nome, icone, metadati PWA e schermata iniziale sono coordinati.
 
 - Guida integrata e pagina delle novità, raggiungibili dal footer e dalle impostazioni.
 - PIN incollabile anche con spazi, messaggi di connessione più chiari e comando di nuovo tentativo dopo un errore iniziale.
@@ -222,3 +222,7 @@ In **I miei quiz → Seleziona** spunta i quiz da gestire. La selezione rimane a
 Il collegamento `#/shared-pack/<owner>/<slot>/<token>/...` contiene soltanto i riferimenti alle singole condivisioni, non un nuovo oggetto di database. Il destinatario vede titolo, categoria e numero di domande e sceglie quali copie importare; l'importazione selezionata avviene in una sola operazione di libreria, nei limiti già esistenti. Se un link interno non è disponibile o è stato revocato, gli altri rimangono importabili. Ogni quiz resta gestibile da Community → Le mie condivisioni; conservare il collegamento di gruppo, perché non viene salvato come elemento separato. Revocare un quiz non cancella le copie già importate e cancellare il quiz locale non revoca i link. L'anti-spoiler riguarda l'interfaccia, non la crittografia.
 
 I backup non richiedono un account e mantengono le immagini. Rispetta il limite di 500 quiz e 8 MB per file e i limiti della libreria di destinazione (per account cloud, massimo 100 quiz e 2 milioni di caratteri JSON). Non distribuire contenuti per cui non hai diritto di condivisione.
+
+### RC 7 — preparazione opzionale delle domande
+
+In Configura la partita e nella sala d’attesa, **Avviso prossima domanda** e **Tempo di lettura** sono indipendenti (0, 3, 5 secondi; nuove partite 3+3, stanze precedenti senza opzioni 0+0). L'avviso precede la domanda; nella lettura compaiono testo e immagine, non le opzioni o il campo risposta. Il timer effettivo mantiene la durata del quiz. Il server già impedisce invii prima di `startedAt`; il punteggio e i report usano questo timestamp. Nella modalità automatica l'avviso è incluso negli 8 secondi tra risultati e domanda; l'ultima classifica mantiene 8 secondi. Una clip prima del timer sostituisce la lettura; i media durante il timer vengono mostrati dopo la preparazione. Host e player derivano lo stato dalle medesime date nel meta della stanza, senza scritture periodiche e senza nuove regole Firebase. Le opzioni sono nascoste nell'interfaccia, non cifrate nei dati della stanza: non è un sistema anti-cheat. Aggiornare anche i dispositivi partecipanti.

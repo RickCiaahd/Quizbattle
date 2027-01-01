@@ -52,6 +52,11 @@ with sync_playwright() as pw:
  aggregation.select_option('average')
  assert aggregation.input_value()=='average'
  aggregation.select_option('auto')
+ notice=p.get_by_role('combobox',name='Avviso prossima domanda',exact=True)
+ reading=p.get_by_role('combobox',name='Tempo di lettura',exact=True)
+ assert notice.input_value()=='3' and reading.input_value()=='3'
+ notice.select_option('0');reading.select_option('5')
+ assert notice.input_value()=='0' and reading.input_value()=='5'
  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
  # File and link imports never show question text or correct answers and require confirmation.
  fixture={'format':'quizbattle','version':1,'quiz':{'id':'foreign-id','title':'Importazione da file','category':'Test','questions':[{'id':'foreign-question','text':'SEGRETO-DOMANDA-25','options':['SEGRETO-RISPOSTA-25','Distrattore'],'correct':[0],'seconds':20}]}}
@@ -135,7 +140,7 @@ with sync_playwright() as pw:
  p.get_by_role('heading',name='I miei quiz').wait_for()
  # The install must have cached the compiled chunks, including the Excel module.
  p.wait_for_function('navigator.serviceWorker.controller !== null',timeout=20000)
- names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.6");return (await c.keys()).map(x=>x.url)}')
+ names=p.evaluate('async()=>{const c=await caches.open("quizbattle-v1.0.0-rc.7");return (await c.keys()).map(x=>x.url)}')
  assert any('exceljs' in x for x in names),names
  assert not any('firebase-config' in x for x in names),names
  # Open the untouched import guide and download the workbook with the network offline.
